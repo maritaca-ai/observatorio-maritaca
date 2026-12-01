@@ -128,6 +128,7 @@ function readHash() {
   const [view, query] = location.hash.slice(1).split("?");
   const allowed = [
     "inicio",
+    "s5",
     "descobrir",
     "panorama",
     "usos",
@@ -663,6 +664,7 @@ function exportCSV() {
 function render() {
   const views = {
     inicio: renderHome,
+    s5: renderS5Page,
     panorama: renderPanorama,
     usos: renderUses,
     comparar: renderCompare,
@@ -677,7 +679,7 @@ function render() {
     if (a.dataset.view === state.view) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  document.title = i18n.t({ inicio: "Início", panorama: "Resultados", usos: "Usos", comparar: "Comparar modelos", modelos: "Modelos", metodo: "Como avaliamos" }[state.view]) + " · " + i18n.t("Observatório Maritaca");
+  document.title = i18n.t({ s5: "S5", inicio: "S5 Nano", panorama: "Resultados", usos: "Usos", comparar: "Comparar modelos", modelos: "Modelos", metodo: "Como avaliamos" }[state.view]) + " · " + i18n.t("Observatório Maritaca");
   if (experienceActive()) queueMicrotask(loadExperience);
   if (state.view === "modelos" && state.focusModel) queueMicrotask(() => document.getElementById(`model-card-${state.focusModel}`)?.scrollIntoView({block:"center",behavior:"instant"}));
 }

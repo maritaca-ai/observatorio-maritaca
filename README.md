@@ -12,6 +12,20 @@ direito, medicina e visão. A comparação reúne avaliações nos modos Thinkin
 Este repositório contém as notas, as respostas dos modelos, os julgamentos e os
 protocolos usados em cada benchmark.
 
+## S5 · scores e custos
+
+A [página exclusiva do S5](https://maritaca-ai.github.io/observatorio-maritaca/#s5)
+compara S5 xhigh, Luna 6 max, Haiku 5.5 max e DS V4.1 Flash 1017 max
+em 12 benchmarks públicos. Inclui os 48 resultados finais, a revisão do Haiku
+com até 256 mil tokens e os custos por mil perguntas ou tarefas.
+
+[Resultados por modelo e metodologia](comparisons/s5/README.md) ·
+[Dados completos](comparisons/s5/results.json) ·
+[Documentação do S5](https://docs.maritaca.ai/pt/s5)
+
+Esta campanha tem seu próprio catálogo. As tabelas abaixo continuam sendo do
+**S5 Nano e dos modelos abertos**, com suas médias e populações originais.
+
 <!-- BEGIN VERIFIED RESULTS -->
 
 ## Resultados
