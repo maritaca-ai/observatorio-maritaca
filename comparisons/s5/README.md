@@ -10,7 +10,7 @@ Esta campanha compara **S5 xhigh**, **Luna 6 max**, **Haiku 5.5 max** e
 - [S5 xhigh](models/s5-xhigh.json), [Luna 6 max](models/luna6-max.json),
   [Haiku 5.5 max](models/haiku55-max.json), [DS V4.1 Flash 1017 max](models/ds41-max.json)
 
-SHA-256 de `results.json`: `951f3003e6749e3b56c7ed5593379fcdc8dd05c700ead52b73448165578e8ee2`.
+SHA-256 de `results.json`: `9a76c1890b9cc7672454c8378765a41d170d9974e141a6f0432b1b262d90ecd4`.
 O arquivo público mantém os scores, as contagens de tokens, as tarifas e os
 custos sem arredondamento. Os registros internos de execução são preservados
 separadamente. Endereços e identificadores dos sistemas internos não fazem
@@ -20,7 +20,8 @@ parte desta exportação.
 
 Dados, prompts, ferramentas, juízes, parsers e agregadores seguem o
 [Observatório fixado](https://github.com/maritaca-ai/observatorio-maritaca/tree/59f5f6a97ae761266baab21d7defd1aaca34b347).
-Para reproduzir, use os dados e avaliadores desse commit, preserve as populações
+Para reproduzir, use os dados e avaliadores desse commit, com a correção de
+associação de critérios do BLUEX v2 descrita abaixo. Preserve as populações
 e os parâmetros abaixo e selecione os perfis de API xhigh/max indicados no
 manifesto. As tarifas usadas estão em `pricing`, o câmbio em `fx_brl_per_usd`
 e os denominadores em `benchmarks` e `cells` de `results.json`.
@@ -48,6 +49,11 @@ rodada foram preservados e um caso foi reavaliado em 01/12/2026.
 | τ³-bench | 375 tarefas textuais: airline 50, retail 114, telecom 114, banking_knowledge 97. τ³ v1.0.1; protocolo nativo Sierra, ausente no catálogo do Observatório. Uma trajetória por tarefa (pass¹); média dos quatro domínios, com até três tentativas por chamada malsucedida. Usuário/juiz GPT-4.1 2025-04-14, seed 300, até 200 passos, banking alltools. O custo do GPT-4.1 que simula o usuário é excluído da tabela. |
 
 ## Revisões e tratamento de falhas
+
+O BLUEX v2 usa a revisão `criterion-ids-v2`: associação explícita dos critérios,
+394 julgamentos reaproveitados e um julgamento incompleto refeito por modelo.
+[Correção, scores anteriores e reprodução offline](bluex-v2/README.md).
+
 
 Os 12 scores do Haiku foram auditados; os 151 casos com truncagem em 128 mil
 tokens foram reavaliados na API direta Anthropic com limite de 256 mil e esforço

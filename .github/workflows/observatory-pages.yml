@@ -45,6 +45,9 @@ jobs:
           sparse-checkout: |
             /README.md
             /observatory/
+            /comparisons/s5/
+            /src/s5_nano/bluex_criteria.py
+            /tests/test_bluex_criteria.py
             /verifier/
             /profiles/
             /results/modelos.json
@@ -58,6 +61,10 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r envs/requirements.txt
       - run: python -m unittest discover -s observatory/tests -p 'test_*.py'
+      - name: Conferir a correção e o replay do BLUEX v2
+        run: |
+          PYTHONPATH=src python -m unittest discover -s tests -p 'test_bluex_criteria.py'
+          python comparisons/s5/bluex-v2/replay.py
       - run: node --test observatory/tests/case-performance.test.cjs
       - name: Conferir as tabelas do README
         run: python -m verifier.export_readme --check

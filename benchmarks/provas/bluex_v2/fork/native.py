@@ -164,6 +164,7 @@ def main() -> None:
     judge_client = OpenAI(
         base_url=JUDGE_API_BASE,
         api_key=args.judge_api_key,
+        max_retries=0,
         timeout=httpx.Timeout(args.request_timeout),
     )
 
@@ -235,75 +236,11 @@ def main() -> None:
         return results
 
     def judge(item: Dict[str, Any]) -> Dict[str, Any]:
-        question, sub = item["question"], item["sub"]
-        record = {
-            "id": sub["id"],
-            "question_id": question["question_id"],
-            "university": question["university"],
-            "year": question["year"],
-            "subject": question["subject"],
-            "prompt": item["prompt"],
-            "response": item["response"],
-            "finish_reason": item["finish_reason"],
-            "generation_error": item["error"],
-            "judge_error": None,
-        }
-        if item["error"] or not (item["response"] or "").strip():
-            return {**record, "criteria_checks": [], "score": 0.0}
-
-        prompt = build_evaluation_prompt(
-            question_text=question["question_text"],
-            subquestion_label=sub["label"],
-            subquestion_text=sub["text"],
-            expected_answer=sub["expected_answer"],
-            criteria_list=sub["criteria"],
-            model_name=args.model_name,
-            student_answer=item["response"],
-        )
-        last_error: Optional[Exception] = None
-        for attempt in range(MAX_ATTEMPTS):
-            try:
-                response = judge_client.responses.create(
-                    model=JUDGE_MODEL,
-                    instructions=JUDGE_INSTRUCTIONS,
-                    input=prompt,
-                    text={
-                        "format": {
-                            "type": "json_schema",
-                            "name": "evaluation_result",
-                            "schema": EVALUATION_SCHEMA,
-                        }
-                    },
-                )
-                parsed = json.loads(response.output_text)
-                break
-            except Exception as err:  # noqa: BLE001 - retried, then scored 0 as in the paper
-                print(f"Judge error for {sub['id']}: {err}")
-                last_error = err
-                time.sleep(2 ** attempt)
-        else:
-            # As in the paper's code: every criterion counts as not met.
-            checks = [
-                {"criterion": c, "is_met": False, "justification": "", "echoed": False}
-                for c in sub["criteria"]
-            ]
-            return {**record, "criteria_checks": checks, "score": 0.0, "judge_error": str(last_error)}
-
-        # As in the paper's code: a criterion the judge does not echo back counts as not met.
-        by_criterion = {
-            str(c.get("criterion", "")).strip(): c for c in parsed.get("criteria_checks", [])
-        }
-        checks = [
-            {
-                "criterion": criterion,
-                "is_met": bool(by_criterion.get(criterion, {}).get("is_met", False)),
-                "justification": by_criterion.get(criterion, {}).get("justification", ""),
-                "echoed": criterion in by_criterion,
-            }
-            for criterion in sub["criteria"]
-        ]
-        score = 10.0 * sum(c["is_met"] for c in checks) / len(checks)
-        return {**record, "criteria_checks": checks, "score": score}
+        from s5_nano.bluex_criteria import judge_item
+        return judge_item(item, client=judge_client, model_name=args.model_name,
+                          prompt_builder=build_evaluation_prompt,
+                          instructions=JUDGE_INSTRUCTIONS, schema=EVALUATION_SCHEMA,
+                          judge_model=JUDGE_MODEL)
 
     generations: List[Dict[str, Any]] = []
     with ThreadPoolExecutor(max_workers=args.num_workers) as executor:
