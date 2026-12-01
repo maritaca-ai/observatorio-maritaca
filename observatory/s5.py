@@ -15,6 +15,7 @@ def export_s5(repo, output):
         raise ValueError('S5 results differ from the verified W&B artifact')
     models, benchmarks = manifest['models'], manifest['benchmarks']
     if (data['status'] != 'complete' or not data['haiku_revision']['complete']
+            or not data.get('usage_revision', {}).get('complete', True)
             or data['completed_cells'] != 48 or len(models) != 4 or len(benchmarks) != 12
             or set(data['models']) != set(models) or set(data['cells']) != set(benchmarks)):
         raise ValueError('Incomplete S5 comparison')
