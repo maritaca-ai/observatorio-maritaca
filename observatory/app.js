@@ -29,7 +29,7 @@ const json = (data) => esc(JSON.stringify(data, null, 2));
 const icon = (model, extra = "") =>
   `<span class="model-symbol ${extra}" style="--model-color:${esc(model.color)}">${esc(model.symbol)}</span>`;
 let D, models, benchmarks, records, app, toastTimer;
-const snapshotDate = () => new Date(D.updated_at).toLocaleDateString(
+const snapshotDate = () => new Date(state.view === "s5" ? "2026-12-01T12:00:00Z" : D.updated_at).toLocaleDateString(
   i18n.locale, /^\d{4}-\d{2}-\d{2}$/.test(D.updated_at) ? {timeZone: "UTC"} : undefined);
 const state = {
   view: "inicio",
@@ -673,6 +673,7 @@ function render() {
   };
   disposeSky();
   app.innerHTML = views[state.view]();
+  $("#snapshot-date").textContent = `${i18n.t("Dados de")} ${snapshotDate()}`;
   document.body.classList.toggle("is-observatory-home", state.view === "inicio");
   if (state.view === "inicio") initSky();
   $$("#navigation a").forEach((a) => {
