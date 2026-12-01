@@ -100,12 +100,12 @@ def run_mc():
 def run_bluex():
     path=R/'sources/maritaca-utils/benchmarks/bluex_v2_bench/run_eval.py'
     module=native('native_bluex',path)
-    # Hoist the unchanged native judge function so each case can be saved immediately.
-    tree=ast.parse(path.read_text());main=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='main')
-    judge=next(n for n in main.body if isinstance(n,ast.FunctionDef) and n.name=='judge')
-    exec(compile(ast.Module(body=[judge],type_ignores=[]),str(path),'exec'),module.__dict__)
-    module.args=types.SimpleNamespace(model_name=MODEL)
-    module.judge_client=OpenAI(base_url=module.JUDGE_API_BASE,api_key=os.environ['MARITACA_API_KEY'],timeout=1800,max_retries=2)
+    from s5_nano.bluex_criteria import judge_item, REVISION
+    judge_client=OpenAI(base_url=module.JUDGE_API_BASE,api_key=os.environ['MARITACA_API_KEY'],timeout=1800,max_retries=0)
+    def judge(row):
+        return judge_item(row,client=judge_client,model_name=MODEL,
+            prompt_builder=module.build_evaluation_prompt,instructions=module.JUDGE_INSTRUCTIONS,
+            schema=module.EVALUATION_SCHEMA,judge_model=module.JUDGE_MODEL)
     questions=module.load_questions();assert len(questions)==173 and sum(len(q['subquestions']) for q in questions)==395
     client=candidate()
     def question(q):
@@ -117,7 +117,7 @@ def run_bluex():
                 return generate_with_context_policy(client,MODEL,q,sub,prompt,PROFILE['context_length'])
             row=saved('responses',sub['id'],generate)
             lines.extend([f"Item {sub['label']}: {sub['text']}",f"Resposta dada para o item {sub['label']}: {row['response'] or '(nao disponivel)'}"])
-            result=saved('judgments',sub['id'],lambda:module.judge(row));results.append(result)
+            result=saved('judgments_'+REVISION,sub['id'],lambda:judge(row));results.append(result)
         return results
     rows=[x for group in parallel(questions,question) for x in group]
     assert len(rows)==395 and len({x['id'] for x in rows})==395
@@ -128,7 +128,7 @@ def run_bluex():
         if checks:assert abs(row['score']-10*sum(x['is_met'] for x in checks)/len(checks))<1e-10
     save(OUT/'scored_rows.json',rows)
     complete(10*mean(x['score'] for x in rows),395,dict(native_score=mean(x['score'] for x in rows),native_scale='0–10',metric_name='rubric_score_percent',
-        judge='sabia-4',judge_errors=errors,generation_errors=sum(bool(x['generation_error']) for x in rows),questions=173))
+        judge='sabia-4',scorer_revision=REVISION,judge_errors=errors,generation_errors=sum(bool(x['generation_error']) for x in rows),questions=173))
 
 def main():
     os.umask(0o077);OUT.mkdir(parents=True,exist_ok=True)
@@ -141,7 +141,10 @@ def main():
         save(OUT/'preflight.json',dict(passed=True,time=time.time(),count=count));return
     with (OUT/'worker.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        if (OUT/'verified.json').exists():return
+        if (OUT/'verified.json').exists():
+            verified=json.loads((OUT/'verified.json').read_text())
+            from s5_nano.bluex_criteria import REVISION
+            if TASK!='bluex_v2' or verified.get('metric',{}).get('scorer_revision')==REVISION:return
         save(OUT/'started.json',dict(time=time.time(),pid=os.getpid(),thinking=THINKING))
         {'enade_qa':run_mc,'enem_vl':run_mc,'bluex_v2':run_bluex}[TASK]()
 

@@ -12,3 +12,14 @@ respostas, parâmetros efetivos e julgamentos. `--plan` mostra os comandos sem e
 
 Os resultados são conferidos por `python -m verifier`. Veja as diferenças
 em [CHANGES.md](CHANGES.md).
+
+## Criterion association revision
+
+`criterion-ids-v2` associates judge decisions by stable rubric IDs instead of
+verbatim criterion text. It validates complete one-to-one coverage and retries
+malformed outputs within the existing three-attempt limit. The semantic judge
+prompt, rubric, candidates, weights and population are unchanged. Both the
+native fork and exams worker use `src/s5_nano/bluex_criteria.py`; the worker
+versions the judgment cache and invalidates pre-revision completion markers.
+See `comparisons/s5/bluex-v2/README.md` for the four-model replay and reviewed
+legacy aliases. Run with the repository's `src` on `PYTHONPATH`.
