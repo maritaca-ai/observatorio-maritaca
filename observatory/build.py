@@ -372,8 +372,10 @@ def build(output, from_git=False, only=None, max_bytes=1_000_000_000, cache=None
                     x, y = a['medias'][origin], e['medias'][origin]
                     if not same(x['valor'], y['valor']) or any(x[k] != y[k] for k in ['n', 'total', 'benchmarks']):
                         raise ValueError('Average differs from verified reference: '+selection)
+        from observatory.s5 import export_s5
+        export_s5(repo, output)
         (output/'data.json').write_bytes(encoded(data))
-        for name in ['index.html', 'styles.css', 'home.js', 'home.css', 'model-controls.js', 'averages.js', 'experience.css', 'en.js', 'i18n.js']:
+        for name in ['index.html', 'styles.css', 'home.js', 'home.css', 'model-controls.js', 'averages.js', 'experience.css', 'en.js', 'i18n.js', 's5.js', 's5-renderer.js', 's5.css']:
             (output/name).write_bytes(repo.bytes('observatory/'+name))
         for dest, names in [('app.js', ['scatter.js', 'method.js', 'app.js']),
                             ('experience.js', ['case-performance.js', 'experience.js'])]:

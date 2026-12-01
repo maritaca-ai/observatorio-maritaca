@@ -29,7 +29,7 @@ const json = (data) => esc(JSON.stringify(data, null, 2));
 const icon = (model, extra = "") =>
   `<span class="model-symbol ${extra}" style="--model-color:${esc(model.color)}">${esc(model.symbol)}</span>`;
 let D, models, benchmarks, records, app, toastTimer;
-const snapshotDate = () => new Date(D.updated_at).toLocaleDateString(
+const snapshotDate = () => new Date(state.view === "s5" ? "2026-12-01T12:00:00Z" : D.updated_at).toLocaleDateString(
   i18n.locale, /^\d{4}-\d{2}-\d{2}$/.test(D.updated_at) ? {timeZone: "UTC"} : undefined);
 const state = {
   view: "inicio",
@@ -128,6 +128,7 @@ function readHash() {
   const [view, query] = location.hash.slice(1).split("?");
   const allowed = [
     "inicio",
+    "s5",
     "descobrir",
     "panorama",
     "usos",
@@ -663,6 +664,7 @@ function exportCSV() {
 function render() {
   const views = {
     inicio: renderHome,
+    s5: renderS5Page,
     panorama: renderPanorama,
     usos: renderUses,
     comparar: renderCompare,
@@ -671,13 +673,14 @@ function render() {
   };
   disposeSky();
   app.innerHTML = views[state.view]();
+  $("#snapshot-date").textContent = `${i18n.t("Dados de")} ${snapshotDate()}`;
   document.body.classList.toggle("is-observatory-home", state.view === "inicio");
   if (state.view === "inicio") initSky();
   $$("#navigation a").forEach((a) => {
     if (a.dataset.view === state.view) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  document.title = i18n.t({ inicio: "Início", panorama: "Resultados", usos: "Usos", comparar: "Comparar modelos", modelos: "Modelos", metodo: "Como avaliamos" }[state.view]) + " · " + i18n.t("Observatório Maritaca");
+  document.title = i18n.t({ s5: "S5", inicio: "S5 Nano", panorama: "Resultados", usos: "Usos", comparar: "Comparar modelos", modelos: "Modelos", metodo: "Como avaliamos" }[state.view]) + " · " + i18n.t("Observatório Maritaca");
   if (experienceActive()) queueMicrotask(loadExperience);
   if (state.view === "modelos" && state.focusModel) queueMicrotask(() => document.getElementById(`model-card-${state.focusModel}`)?.scrollIntoView({block:"center",behavior:"instant"}));
 }
