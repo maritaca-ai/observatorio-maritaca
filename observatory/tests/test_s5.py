@@ -27,5 +27,7 @@ class S5Publication(unittest.TestCase):
                 return raw + b' ' if path.endswith('/results.json') else raw
         with TemporaryDirectory() as folder:
             with self.assertRaisesRegex(ValueError, 'verified W&B artifact'):
-                export_s5(ModifiedRepository(root), Path(folder))
+                repo = ModifiedRepository(root, from_git=True, worktree_overlay=True)
+                self.addCleanup(repo.close)
+                export_s5(repo, Path(folder))
             self.assertFalse((Path(folder) / 's5-results.json').exists())
