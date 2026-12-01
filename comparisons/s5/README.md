@@ -45,7 +45,7 @@ rodada foram preservados e um caso foi reavaliado em 01/12/2026.
 | CondutaBench | Amostra fixa de 140 de 715 questões, cobrindo as 14 diretrizes. Sabiá-4-Thinking, temperatura 0, limite 8.000; penalidades e média nativas. |
 | ENEM-VL | Versão textual de 2020–2025: 1.988 questões; sem imagens ou anuladas. Cada ID é avaliado independentemente, inclusive prompts repetidos. |
 | ENADE-QA | 716 questões de ciências da saúde; prompt S1 e parser nativos. Acurácia. |
-| τ³-bench | 375 tarefas textuais: airline 50, retail 114, telecom 114, banking_knowledge 97. τ³ v1.0.1; protocolo nativo Sierra, ausente no catálogo do Observatório. Uma trajetória por tarefa (pass¹); média dos quatro domínios, com até três tentativas por chamada malsucedida. Usuário/juiz GPT-4.1 2025-04-14, seed 300, até 200 passos, banking alltools. |
+| τ³-bench | 375 tarefas textuais: airline 50, retail 114, telecom 114, banking_knowledge 97. τ³ v1.0.1; protocolo nativo Sierra, ausente no catálogo do Observatório. Uma trajetória por tarefa (pass¹); média dos quatro domínios, com até três tentativas por chamada malsucedida. Usuário/juiz GPT-4.1 2025-04-14, seed 300, até 200 passos, banking alltools. O custo do GPT-4.1 que simula o usuário é excluído da tabela. |
 
 ## Revisões e tratamento de falhas
 
@@ -81,11 +81,9 @@ não garante acerto. Descontos por horário são uma regra separada. A
 [documentação de cache](https://docs.maritaca.ai/pt/cache-de-prompt) explica essa
 distinção e a interação com [Flex](https://docs.maritaca.ai/pt/flex-tier) e Batch.
 
-São excluídos os modelos que dão notas, a busca e leitura de páginas e o modelo
-de IA que simula o usuário no τ³. Nesse benchmark, “simulador” é o GPT-4.1 que
-interpreta o usuário durante a interação; não é uma máquina virtual nem uma
-medida de CPU/RAM. A comparação mede custo de geração do modelo avaliado, não
-o custo total da infraestrutura de avaliação.
+São excluídos os modelos que dão notas e a busca e leitura de páginas.
+A comparação mede custo de geração do modelo avaliado, não o custo total da
+infraestrutura de avaliação.
 
 O denominador é mil perguntas/tarefas nativas. A página em português usa BRL;
 a página em inglês usa USD. A conversão utiliza o câmbio fixo PTAX venda de
