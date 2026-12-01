@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from observatory.repository import Repository
-from observatory.s5 import export_s5
+from observatory.s5 import export_s5, assert_public_metadata
 
 
 class S5Publication(unittest.TestCase):
@@ -26,8 +26,12 @@ class S5Publication(unittest.TestCase):
                 raw = super().bytes(path)
                 return raw + b' ' if path.endswith('/results.json') else raw
         with TemporaryDirectory() as folder:
-            with self.assertRaisesRegex(ValueError, 'verified W&B artifact'):
+            with self.assertRaisesRegex(ValueError, 'verified public snapshot'):
                 repo = ModifiedRepository(root, from_git=True, worktree_overlay=True)
                 self.addCleanup(repo.close)
                 export_s5(repo, Path(folder))
             self.assertFalse((Path(folder) / 's5-results.json').exists())
+
+    def test_internal_tracking_metadata_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'Internal tracking metadata'):
+            assert_public_metadata({'revision': {'artifact': 'private-run-location'}})

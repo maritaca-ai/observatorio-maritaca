@@ -140,7 +140,6 @@ distinguem rubricas julgadas e critérios pontuados por política de zero.
 ## Página do S5
 
 A aba `#s5` usa `comparisons/s5/results.json` e registros por modelo, separados
-do catálogo e das médias do S5 Nano. O build confere o SHA-256 da publicação
-W&B v2, a cobertura de 48 células e a identidade dos quatro registros por modelo.
+do catálogo e das médias do S5 Nano. O build confere o SHA-256 da exportação pública, a cobertura de 48 células e a identidade dos quatro registros por modelo.
 Exporta a tabela e os JSONs para download sem chamadas a modelos. A mesma
 tabela e o mesmo conjunto de dados estão na documentação `/pt/s5` e `/en/s5`.

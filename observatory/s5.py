@@ -6,13 +6,28 @@ import math
 SOURCE = 'comparisons/s5/'
 
 
+def assert_public_metadata(value):
+    if isinstance(value, dict):
+        if {'artifact', 'baseline_artifact', 'wandb_url', 'wandb_artifact', 'run_id'} & value.keys():
+            raise ValueError('Internal tracking metadata in public S5 results')
+        for item in value.values():
+            assert_public_metadata(item)
+    elif isinstance(value, list):
+        for item in value:
+            assert_public_metadata(item)
+    elif isinstance(value, str) and 'wandb.ai/' in value.lower():
+        raise ValueError('Internal tracking metadata in public S5 results')
+
+
 def export_s5(repo, output):
     raw = repo.bytes(SOURCE + 'results.json')
     manifest = repo.json(SOURCE + 'manifest.json')
     data = json.loads(raw)
     digest = hashlib.sha256(raw).hexdigest()
     if digest != manifest['comparison_sha256']:
-        raise ValueError('S5 results differ from the verified W&B artifact')
+        raise ValueError('S5 results differ from the verified public snapshot')
+    assert_public_metadata(data)
+    assert_public_metadata(manifest)
     models, benchmarks = manifest['models'], manifest['benchmarks']
     if (data['status'] != 'complete' or not data['haiku_revision']['complete']
             or not data.get('usage_revision', {}).get('complete', True)
@@ -25,6 +40,7 @@ def export_s5(repo, output):
     records = {}
     for model in models:
         record = repo.json(SOURCE + 'models/' + model + '.json')
+        assert_public_metadata(record)
         expected = {b: {'benchmark': data['benchmarks'][b], **data['cells'][b][model]} for b in benchmarks}
         if (record['model_id'] != model or record['name'] != data['models'][model]
                 or record['source_sha256'] != digest or record['benchmarks'] != expected):
@@ -37,7 +53,7 @@ def export_s5(repo, output):
             cost = cell['cost']
             value = cost['standard_uncached_brl_per_1000']
             if not (math.isfinite(cell['score']) and math.isfinite(value) and value >= 0
-                    and cell['status'] == 'complete' and cell['url'].startswith('https://wandb.ai/')):
+                    and cell['status'] == 'complete' and 'url' not in cell):
                 raise ValueError('Invalid S5 result: ' + benchmark)
             if cost['question_denominator'] != data['benchmarks'][benchmark]['n']:
                 raise ValueError('S5 cost denominator mismatch: ' + benchmark)
