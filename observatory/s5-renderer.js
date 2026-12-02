@@ -9,7 +9,7 @@
     ['PT-BR', ['oab_bench_full', 'magis_bench', 'prosa_pt', 'bluex_v2', 'marca_public', 'broverbs', 'conduta_bench', 'enem_vl', 'enade_qa']],
   ];
   const profiles = {'s5-xhigh':['S5','xhigh'], 'luna6-max':['Luna 6','max'], 'haiku55-max':['Haiku 5.5','max'], 'ds41-max':['DS V4.1','Flash 1017 · max']};
-  function render(data, language = 'pt', {download = 's5-results.json', modelDirectory = 's5/'} = {}) {
+  function render(data, language = 'pt') {
     const en = language === 'en';
     const t = (pt, english) => en ? english : pt;
     const format = value => Number(value).toLocaleString(en ? 'en-US' : 'pt-BR', {minimumFractionDigits:1,maximumFractionDigits:1});
@@ -29,10 +29,10 @@
       <p class="s5-table-intro">${t('Resultados em benchmarks públicos.','Public benchmark results.')}</p>
       <p class="s5-legend">${t('Score: escala 0–100 · Custo: R$ por 1.000 perguntas ou tarefas.','Score: 0–100 scale · Cost: USD per 1,000 questions or tasks.')}</p>
       <p><a href="${escape(data.reproduction_url)}" target="_blank" rel="noopener noreferrer">${t('Código e reprodução','Code and reproduction')}</a></p>
-      <div class="s5-table-scroll" role="region" tabindex="0" aria-label="${t('Tabela de scores e custos','Scores and costs table')}"><table aria-describedby="s5-notes"><caption>${t('Comparação do S5 · scores e custos','S5 comparison · scores and costs')}</caption><thead><tr><th scope="col">Benchmark</th>${models.map(id=>`<th scope="col"><span>${profiles[id][0]}</span><small>${profiles[id][1]}</small></th>`).join('')}</tr></thead>${rows}</table></div>
+      <div class="s5-table-scroll" role="region" tabindex="0" aria-label="${t('Tabela de scores e custos','Scores and costs table')}"><table aria-describedby="s5-notes"><thead><tr><th scope="col">Benchmark</th>${models.map(id=>`<th scope="col"><span>${profiles[id][0]}</span><small>${profiles[id][1]}</small></th>`).join('')}</tr></thead>${rows}</table></div>
       <div id="s5-notes" class="s5-notes"><p>${t('O menor custo aparece em verde e negrito. Os custos incluem raciocínio e tentativas, com tarifas padrão, sem descontos de cache, horário ou Batch. Isso mantém a comparação independente do reaproveitamento de prompts, do momento da execução e dos descontos de cada provedor.','The lowest cost is highlighted in green and bold. Costs include reasoning and retries at standard rates, without cache, time-of-day or Batch discounts. This keeps the comparison independent of prompt reuse, execution time and provider discounts.')}</p>
-      <p>${t('Não estão incluídos os custos dos modelos que dão notas e da busca web.','Costs for evaluation judges and web search are excluded.')}</p></div>
-      <div class="s5-downloads"><a href="${escape(download)}" download>${t('Baixar todos os resultados (JSON)','Download all results (JSON)')}</a><p>${t('Resultados por modelo:','Results by model:')} ${models.map(id=>`<a href="${escape(modelDirectory+id+'.json')}" download>${escape(data.models[id])}</a>`).join(' · ')}</p></div>
+      </div>
+      <div class="s5-downloads"><a href="${escape(data.reproduction_url)}" target="_blank" rel="noopener noreferrer">${t('Ver resultados no GitHub','View results on GitHub')}</a></div>
     </section>`;
   }
   return {render, groups};
