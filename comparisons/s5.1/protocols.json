@@ -1,0 +1,187 @@
+{
+  "repository": "https://github.com/maritaca-ai/observatorio-maritaca.git",
+  "observatory_revision": "59f5f6a97ae761266baab21d7defd1aaca34b347",
+  "bluex_revision": "b01190520c6c90f8d3cc64c59ebfc5e51e2cb523",
+  "bluex_file": "src/s5_nano/bluex_criteria.py",
+  "bluex_sha256": "640827be7912bc46e7c9c6437b2f259a24eaac47b874b37472b1c529ac09f057",
+  "checkpoint": {
+    "dtype": "BF16",
+    "sampling": {
+      "temperature": 1.0,
+      "top_p": 0.95,
+      "top_k": 20,
+      "min_p": 0.0,
+      "presence_penalty": 1.5,
+      "repetition_penalty": 1.0
+    },
+    "chat_template_kwargs": {
+      "enable_thinking": true,
+      "reasoning_effort": "xhigh",
+      "preserve_thinking": true
+    }
+  },
+  "benchmarks": {
+    "oab_bench_full": {
+      "path": "benchmarks/juridico/oab_bench",
+      "git_tree": "515657d5d542a5af267f5e40a2556c185ddbe1b5",
+      "context": 1000000,
+      "max_tokens": 65536,
+      "temperature": 0.7,
+      "input_sha256": "bddb0d847b7cd92254c2fb1e6b89768e2df3fc9ba147b57754a6170302dd9121",
+      "upstream_revision": "238e9991c1fd204788001482cddaea472c66b86f",
+      "judge": "GPT-5.2 high"
+    },
+    "magis_bench": {
+      "path": "benchmarks/juridico/magis_bench",
+      "git_tree": "bba296aff9e2f628439584d8b7aac4d852692e44",
+      "context": 1000000,
+      "max_tokens": 65536,
+      "temperature": 0.7,
+      "input_sha256": "4fd897217cde175e677033c660138eaba96b27eab7dfe092a5744e819e6ebab2",
+      "upstream_revision": "b93d0e82795a37ff063bcf7cf89b91dcedebe921",
+      "judge": "Claude Opus 4.6 high"
+    },
+    "marca_public": {
+      "path": "benchmarks/agentico/marca",
+      "git_tree": "923015852f5687bc1c5e8f756d3ed7a5271388c4",
+      "context": 1000000,
+      "max_tokens": 65536,
+      "temperature": 1.0,
+      "input_sha256": "2b8c8c1c54148005ab874b57c12ebbb6c68f95fc659ef9df9fcc2d780679e7fd",
+      "upstream_revision": "3c5b07291b14bfa5fc7e45d7712355c508763a80",
+      "max_iterations": 40,
+      "judge": "GPT-4.1 2025-04-14"
+    },
+    "broverbs": {
+      "path": "benchmarks/brasil_especifico/broverbs",
+      "git_tree": "6e34462fd56825c925b8df1620656dcee9ce10f9",
+      "context": 262144,
+      "max_tokens": 65536,
+      "temperature": 1.0,
+      "input_sha256": "cd03be5e61bc3b337df629100c4f0f74071b28ea3d77c71dc8a915358f83b171"
+    },
+    "prosa_pt": {
+      "path": "benchmarks/chat/prosa_pt",
+      "git_tree": "fc18790fa7e62be105c368084c2e9ba71c1305aa",
+      "context": 262144,
+      "max_tokens": 65536,
+      "temperature": 1.0,
+      "input_sha256": "bae8fc80fdc5caa2e02c835cd061dd9d89b89cfbbd07009261a4af4e9c4efaff",
+      "judge": "GPT-4.1 2025-04-14"
+    },
+    "conduta_bench": {
+      "path": "benchmarks/medico/conduta_bench",
+      "git_tree": "b5012acd372cb5c69db632de89af894694f65f65",
+      "context": 262144,
+      "max_tokens": 65536,
+      "temperature": 1.0,
+      "input_sha256": "31fc3c547b2f96f41f4562de827ca8dfe7643aafcb6c8aa8c472584b2c648cdf",
+      "judge": "Sabiá-4-Thinking"
+    },
+    "enem_vl": {
+      "path": "benchmarks/provas/enem_vl",
+      "git_tree": "5aacb38338cc87c05da66cff878347129edf2e8a",
+      "context": 262144,
+      "max_tokens": 65536,
+      "temperature": 1.0,
+      "input_sha256": "6b9048ec83f5b8ac29b8c423c21e80de1a9646a73a7e50df4588dd80d653b878"
+    },
+    "enade_qa": {
+      "path": "benchmarks/provas/enade_qa",
+      "git_tree": "ca6ccb30f8296da1a8aff22b2ad091ff47cb9dd2",
+      "context": 262144,
+      "max_tokens": 65536,
+      "temperature": 1.0,
+      "input_sha256": "b22a3dc2f7d7965a0799e24785efef4368acdc5be0191d57ea4bc42a1c0e2c3b"
+    },
+    "bluex_v2": {
+      "path": "benchmarks/provas/bluex_v2",
+      "git_tree": "707352bef4b2d2931f366b98728d21c742fd3f4a",
+      "context": 262144,
+      "max_tokens": 65536,
+      "temperature": 1.0,
+      "input_sha256": "e04454d0ab79148b8f84a246823f7088f5d05d610a43b99323a6910600b8bfc2",
+      "judge": "Sabiá-4"
+    },
+    "tau3": {
+      "source": "https://github.com/sierra-research/tau2-bench",
+      "revision": "fc0055dc4e0a316c3f83133267fbd6faaa770992",
+      "version": "1.0.1",
+      "context": 262144,
+      "max_tokens": 65536,
+      "seed": 300,
+      "simulation_seed": 626729,
+      "max_steps": 200,
+      "domains": {
+        "airline": 50,
+        "retail": 114,
+        "telecom": 114,
+        "banking_knowledge": 97
+      },
+      "num_trials": 1,
+      "user": "GPT-4.1 2025-04-14",
+      "user_temperature": 0,
+      "auto_review": false,
+      "hallucination_retries": 0,
+      "max_retries": 0
+    },
+    "deepswe": {
+      "source": "https://github.com/datacurve-ai/deep-swe",
+      "revision": "0b9fabbb63b9104d678fe965e1632f2dd9eaa2ea",
+      "runner": "https://github.com/datacurve-ai/pier",
+      "runner_revision": "0c802fc067a425345b24d1c69411aa98acf61a1d",
+      "runtime_patch_sha256": "e1c6d022a161dfdb358b41c7a8c49994b955fdb9c1b0796e117ae9a21899674d",
+      "agent": "mini-swe-agent==2.4.6",
+      "litellm": "1.112.0",
+      "context": 1000000,
+      "max_tokens": 65536,
+      "step_limit": 500,
+      "preventive_compaction": false,
+      "timeout_replacement_workers": 12
+    },
+    "draco": {
+      "entry_point": "research/run.py",
+      "candidate": "S5.1",
+      "effort": "xhigh",
+      "presence_penalty": 1.5,
+      "thinking_token_budget": -1,
+      "context": 1000000,
+      "max_tokens": 65536,
+      "max_tool_calls": 100,
+      "input_token_budget": 864832,
+      "page_chunk_chars": 10000,
+      "judge": "S5",
+      "judge_effort": "xhigh",
+      "judge_max_tokens": 8192,
+      "generator_system_sha256": "420f17c4189630f579919c590905875aae869d715f630653c67e3d5de2ff41b9"
+    },
+    "researchrubrics": {
+      "entry_point": "research/run.py",
+      "candidate": "S5.1",
+      "effort": "xhigh",
+      "presence_penalty": 1.5,
+      "thinking_token_budget": -1,
+      "context": 1000000,
+      "max_tokens": 65536,
+      "max_tool_calls": 100,
+      "input_token_budget": 864832,
+      "page_chunk_chars": 10000,
+      "judge": "S5",
+      "judge_effort": "xhigh",
+      "judge_max_tokens": 50000,
+      "generator_system_sha256": "420f17c4189630f579919c590905875aae869d715f630653c67e3d5de2ff41b9"
+    },
+    "tb21": {
+      "origin": "historical_summary",
+      "complete_trace_available": false,
+      "token_source": "rounded_means",
+      "correct_count": "inferred_from_displayed_score"
+    },
+    "swev": {
+      "origin": "historical_summary",
+      "complete_trace_available": false,
+      "token_source": "rounded_means",
+      "correct_count": "inferred_from_displayed_score"
+    }
+  }
+}
