@@ -36,7 +36,9 @@ Use Python 3.13 e um clone do repositório. O verificador usa apenas a bibliotec
 
 ~~~bash
 git clone https://github.com/maritaca-ai/observatorio-maritaca.git
-cd observatorio-maritaca/comparisons/s5.1
+cd observatorio-maritaca
+test -d comparisons/s5.1 || git switch --detach origin/s51-reproduction-20261224
+cd comparisons/s5.1
 python3.13 verify.py
 python3.13 verify.py --cache 0
 ~~~
