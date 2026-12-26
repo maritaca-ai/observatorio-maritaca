@@ -1,6 +1,8 @@
 # S5.1 · resultados e reprodução
 
-Resultados de 24 de dezembro de 2026. A tabela reúne 15 benchmarks e cinco modelos. Os custos são estimativas comparáveis por mil tarefas com 90% dos tokens de entrada em cache. As notas vão até 100.
+Resultados de 24 de dezembro de 2026. A tabela reúne 15 benchmarks e cinco modelos. Os custos desta edição cobrem a geração por mil tarefas com 90% dos tokens de entrada em cache. As notas vão até 100.
+
+A [metodologia do Observatório](METODOLOGIA.md) explica como a tabela passou a incluir buscas, leituras de páginas e retestes em 26 de dezembro. [English](METODOLOGIA.md#english)
 
 [Resultados e tarifas](results.json) · [Protocolos](protocols.json) · [Manifesto e hashes](manifest.json) · [Campanha anterior do S5](../s5/README.md)
 
@@ -120,4 +122,4 @@ O S5.1 foi avaliado em BF16, esforço xhigh, com raciocínio preservado, penalid
 
 Com 90% de cache, o preço efetivo da entrada é 0,1 × preço normal + 0,9 × preço em cache. O custo por mil é a soma dos produtos de tokens pelos preços por milhão, dividida por 1.000 e pelo número de tarefas, com conversão para reais quando aplicável. Usamos PTAX de venda de 30/11/2026, R$ 5,5501 por dólar. S5 e S5.1 seguem a mesma tarifa de R$ 0,50, R$ 0,05 e R$ 2,50 por milhão.
 
-O cálculo cobre a geração do candidato. Juízes, usuário simulado, busca, leitura e infraestrutura ficam fora. A fração de cache é uma hipótese comum para comparação. O valor cobrado pelo provedor pode diferir. No DeepSeek, 11 chamadas sem consumo registrado foram estimadas pela média das chamadas medidas do respectivo benchmark. Os campos `measured_calls`, `imputed_calls` e `estimated` permitem identificar o ajuste. Células `s5_reference` reutilizam notas da campanha anterior com o custo recalculado. Células `external` não recebem custo imputado.
+O cálculo de 24 de dezembro em `results.json` cobre a geração do candidato. Juízes, usuário simulado, busca, leitura e infraestrutura ficam fora. A fração de cache é uma hipótese comum para comparação. O valor cobrado pelo provedor pode diferir. No DeepSeek, 11 chamadas sem consumo registrado foram estimadas pela média das chamadas medidas do respectivo benchmark. Os campos `measured_calls`, `imputed_calls` e `estimated` permitem identificar o ajuste. Células `s5_reference` reutilizam notas da campanha anterior com o custo recalculado. Células `external` não recebem custo imputado.
