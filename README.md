@@ -1,5 +1,7 @@
 # Observatório Maritaca
 
+[**S5.1 · Resultados e código para reproduzir os 16 benchmarks**](comparisons/s5.1/)
+
 **11 modelos de linguagem · 26 benchmarks · 1.086.570 instâncias de avaliação**
 
 [**Acessar o Observatório Maritaca →**](https://maritaca-ai.github.io/observatorio-maritaca/)

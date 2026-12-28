@@ -97,6 +97,13 @@ async def research(client, search, run_dir, rid, config, query):
             return text, {'usage': usage,'output_limit_reached':bool(result.get('output_limit_reached'))}, result['attempt'], seconds
         # OpenRouter requires the original reasoning_details alongside tool calls.
         messages.append(message)
+        if 'max_tool_calls_per_turn' in PROTOCOL:
+            from draco_benchmark.turn_budget import execute_turn
+            replies, accepted = await execute_turn(search, folder, run_dir/'tool_attempts'/rid, calls,
+                tool_count, PROTOCOL, body['tool_choice']=='none')
+            tool_count += accepted
+            messages.extend(replies)
+            continue
         for index, call in enumerate(calls):
             tool_file = folder/f'tool-{index:03d}.json'
             if tool_file.exists():

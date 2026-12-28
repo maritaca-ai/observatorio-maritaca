@@ -1,0 +1,246 @@
+--- a/src/pier/agents/installed/base.py
++++ b/src/pier/agents/installed/base.py
+@@ -13,6 +13,18 @@
+ from pier.models.agent.install import AgentInstallSpec
+ from pier.utils.env import parse_bool_env_value
+ from pier.utils.templating import render_prompt_template
++
++
++RUNTIME_CONSTRAINTS = (
++    "\n## Runtime constraints\n"
++    "- Work in `/app`; do not modify files under `/tests`.\n"
++    "- No network or mirror access; use only dependencies already in the image.\n"
++)
++
++
++def with_runtime_constraints(instruction: str) -> str:
++    """Append the sandbox constraints to a task instruction."""
++    return instruction.rstrip("\n") + "\n" + RUNTIME_CONSTRAINTS
+ 
+ 
+ class NonZeroAgentExitCodeError(RuntimeError):
+@@ -326,7 +338,7 @@
+             f"Running command: {command}",
+             extra={
+                 "user": str(user),
+-                "env": merged_env or {},
++                "env_names": sorted(merged_env or {}),
+             },
+         )
+ 
+--- a/src/pier/agents/installed/mini_swe_agent.py
++++ b/src/pier/agents/installed/mini_swe_agent.py
+@@ -11,6 +11,7 @@
+     BaseInstalledAgent,
+     CliFlag,
+     with_prompt_template,
++    with_runtime_constraints,
+ )
+ from pier.agents.network import allowlist_from_urls, collect_url_values
+ from pier.agents.utils import get_api_key_var_names_from_model_name
+@@ -821,7 +822,7 @@
+     async def run(
+         self, instruction: str, environment: BaseEnvironment, context: AgentContext
+     ) -> None:
+-        augmented_instruction = instruction
++        augmented_instruction = with_runtime_constraints(instruction)
+         if self.mcp_servers:
+             mcp_info = "\n\nMCP Servers:\nThe following MCP servers are available for this task.\n"
+             for s in self.mcp_servers:
+--- a/src/pier/environments/agent_setup.py
++++ b/src/pier/environments/agent_setup.py
+@@ -193,6 +193,8 @@
+             },
+         },
+     }
++    from pier.environments.network_pool import configure_networks
++    configure_networks(compose, path)
+     path.parent.mkdir(parents=True, exist_ok=True)
+     path.write_text(json.dumps(compose, indent=2))
+     return path
+--- a/src/pier/environments/docker/__init__.py
++++ b/src/pier/environments/docker/__init__.py
+@@ -25,6 +25,9 @@
+     *,
+     cpu_request: int | None = None,
+     cpu_limit: int | None = None,
++    environment: dict[str, str] | None = None,
++    sysctls: dict[str, str] | None = None,
++    volumes: list[str] | None = None,
+     memory_request_mb: int | None = None,
+     memory_limit_mb: int | None = None,
+ ) -> Path:
+@@ -46,7 +49,13 @@
+     if reservations:
+         resources["reservations"] = reservations
+ 
+-    main = {"deploy": {"resources": resources}} if resources else {}
++    main: dict[str, object] = {"deploy": {"resources": resources}} if resources else {}
++    if environment:
++        main["environment"] = dict(environment)
++    if sysctls:
++        main["sysctls"] = dict(sysctls)
++    if volumes:
++        main["volumes"] = list(volumes)
+     compose = {"services": {"main": main}}
+     path.parent.mkdir(parents=True, exist_ok=True)
+     path.write_text(json.dumps(compose, indent=2))
+--- a/src/pier/environments/docker/docker.py
++++ b/src/pier/environments/docker/docker.py
+@@ -31,6 +31,11 @@
+     write_mounts_compose_file,
+     write_resources_compose_file,
+ )
++from pier.environments.docker.parallelism import (
++    CPU_CLAMP_PATH,
++    cpu_clamp_source,
++    parallelism_env,
++)
+ from pier.models.environment_type import EnvironmentType
+ from pier.models.task.config import EnvironmentConfig, TaskOS
+ from pier.models.trial.config import ResourceMode, ServiceVolumeConfig
+@@ -102,6 +107,11 @@
+ 
+     _DOCKER_COMPOSE_WINDOWS_KEEPALIVE_PATH = COMPOSE_WINDOWS_KEEPALIVE_PATH
+ 
++    # Docker leaves IPv6 off in the container netns, so loopback has no ::1 and
++    # suites that bind it skip where a real Linux host passes. These environments
++    # always get their own netns, which is what net.* sysctls require.
++    _LINUX_SYSCTLS = {"net.ipv6.conf.all.disable_ipv6": "0"}
++
+     # Class-level lock per image name to prevent parallel builds of the same image.
+     _image_build_locks: dict[str, asyncio.Lock] = {}
+ 
+@@ -160,6 +170,7 @@
+         task_env_config: EnvironmentConfig,
+         keep_containers: bool = False,
+         mounts_json: list[ServiceVolumeConfig] | None = None,
++        mounts_override: list[ServiceVolumeConfig] | None = None,
+         *args,
+         **kwargs,
+     ):
+@@ -193,8 +204,13 @@
+             self._windows_container_name: str | None = None
+             self._platform = UnixOps(self)
+ 
++        # Configured mounts are additive so the default /logs binds survive and
++        # agent logs and artifacts stay host-visible. A separate verifier
++        # environment must not share those directories, so it overrides the set.
+         self._mounts_json = (
+-            mounts_json if mounts_json is not None else self._default_log_mounts()
++            [*self._default_log_mounts(), *(mounts_json or [])]
++            if mounts_override is None
++            else mounts_override
+         )
+         self._mounts_compose_path: Path | None = None
+         self._resources_compose_temp_dir: tempfile.TemporaryDirectory | None = None
+@@ -427,12 +443,16 @@
+             Path(self._resources_compose_temp_dir.name)
+             / f"{self.session_id}-{RESOURCES_COMPOSE_NAME}"
+         )
++        cpu_limit = self._resource_limit_value("cpu", auto_mode=ResourceMode.LIMIT)
+         return write_resources_compose_file(
+             path,
++            environment=parallelism_env(cpu_limit),
++            volumes=self._write_cpu_clamp(path.parent, cpu_limit),
++            sysctls=None if self._is_windows_container else self._LINUX_SYSCTLS,
+             cpu_request=self._resource_request_value(
+                 "cpu", auto_mode=ResourceMode.LIMIT
+             ),
+-            cpu_limit=self._resource_limit_value("cpu", auto_mode=ResourceMode.LIMIT),
++            cpu_limit=cpu_limit,
+             memory_request_mb=self._resource_request_value(
+                 "memory", auto_mode=ResourceMode.LIMIT
+             ),
+@@ -440,6 +460,15 @@
+                 "memory", auto_mode=ResourceMode.LIMIT
+             ),
+         )
++
++    def _write_cpu_clamp(self, directory: Path, cpu_limit: int | None) -> list[str]:
++        """Mount the preload that `parallelism_env` points NODE_OPTIONS at."""
++        if not cpu_limit or self._is_windows_container:
++            return []
++        source = directory / "pier-node-cpu-clamp.js"
++        source.write_text(cpu_clamp_source(cpu_limit))
++        source.chmod(0o644)
++        return [f"{source}:{CPU_CLAMP_PATH}:ro"]
+ 
+     def _cleanup_resources_compose_file(self) -> None:
+         if self._resources_compose_temp_dir is None:
+--- a/src/pier/trial/trial.py
++++ b/src/pier/trial/trial.py
+@@ -402,7 +402,7 @@
+             trial_paths=self._trial_paths,
+             task_env_config=env_config,
+             logger=self._logger,
+-            mounts_json=self._verifier_env_mounts(env_config),
++            mounts_override=self._verifier_env_mounts(env_config),
+             agent_install_spec=None,
+             network_allowlist=None,
+             default_user=(
+--- /dev/null
++++ b/src/pier/environments/docker/parallelism.py
+@@ -0,0 +1,34 @@
++"""Tell test runners how many CPUs the container actually gets.
++
++Docker's ``--cpus`` is a bandwidth quota, so ``nproc`` still reports every host
++core and runner worker pools oversubscribe the container.
++"""
++
++from __future__ import annotations
++
++CPU_CLAMP_PATH = "/opt/pier-node-cpu-clamp.js"
++
++
++def cpu_clamp_source(cpus: int) -> str:
++    """A ``node --require`` preload; the Node runners take no cap from the environment."""
++    return (
++        "const os = require('node:os')\n"
++        f"const limit = {cpus}\n"
++        "const cpus = os.cpus\n"
++        "os.cpus = () => cpus.call(os).slice(0, limit)\n"
++        "os.availableParallelism = () => limit\n"
++    )
++
++
++def parallelism_env(cpus: int | None) -> dict[str, str]:
++    """Worker-count caps for the test runners, derived from the CPU limit."""
++    if not cpus or cpus < 1:
++        return {}
++    n = str(cpus)
++    return {
++        "GOMAXPROCS": n,
++        "CARGO_BUILD_JOBS": n,
++        "NEXTEST_TEST_THREADS": n,
++        "PYTEST_XDIST_AUTO_NUM_WORKERS": n,
++        "NODE_OPTIONS": f"--require {CPU_CLAMP_PATH}",
++    }
+--- /dev/null
++++ b/src/pier/environments/network_pool.py
+@@ -0,0 +1,25 @@
++"""Small isolated Docker subnets for many concurrent benchmark environments."""
++import fcntl
++import ipaddress
++import json
++import os
++from pathlib import Path
++
++def configure_networks(compose, key):
++    state=Path(os.environ['DEEPSWE_SUBNET_STATE'])
++    state.parent.mkdir(parents=True, exist_ok=True)
++    with state.open('a+') as file:
++        fcntl.flock(file,fcntl.LOCK_EX)
++        file.seek(0)
++        raw=file.read()
++        assignments=json.loads(raw) if raw else {}
++        for name in ['default','pier-egress-internal']:
++            identity=str(key)+'|'+name
++            if identity not in assignments:
++                index=len(assignments)
++                assert index<4096,'Dedicated subnet pool exhausted'
++                address=int(ipaddress.IPv4Address('10.240.0.0'))+index*16
++                assignments[identity]=str(ipaddress.IPv4Network((address,28)))
++            compose.setdefault('networks',{}).setdefault(name,{})['ipam']={
++                'config':[{'subnet':assignments[identity]}]}
++        file.seek(0);file.truncate();json.dump(assignments,file);file.flush()

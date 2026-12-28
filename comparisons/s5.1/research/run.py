@@ -1,6 +1,7 @@
 """S5.1 research protocol. Explicit phases for preparation, generation, grading and offline scoring."""
 import argparse
 import asyncio
+import hashlib
 import fcntl
 import os
 import sys
@@ -175,14 +176,36 @@ async def one(args, root, case):
     verify_decision(root, name, row)
 
 
+def select_stage(b, stage, cases):
+    # Run one stage per process, keeping independent receipts and cache keys.
+    if stage == 'initial':
+        return cases
+    from draco_benchmark import research as dr
+    from rr import research as rr_tools
+    profile = read_json(HERE.parent/'protocols.json')['benchmarks'][b]['stages'][stage]
+    for proto in (PROTOCOL, rr.PROTOCOL):
+        proto.update(max_tool_calls=profile['max_tool_calls'], max_tool_calls_per_turn=profile['max_tool_calls_per_turn'])
+        if profile['budget_feedback']:
+            proto['budget_feedback']='system_and_last_tool_v1'
+    if profile['budget_feedback']:
+        prompt=(HERE/'draco/draco_benchmark/informed_system.txt').read_text().strip()
+        for mod in (core, runner, dr, rr, rr_tools):
+            mod.GENERATOR_SYSTEM=prompt
+    ids = {r['case_sha256'] for r in read_json(HERE.parent/'evidence/research.json')[b] if stage in r}
+    chosen = [c for c in cases if hashlib.sha256(identity(b,c,'S5.1')[0].encode()).hexdigest() in ids]
+    if len(chosen)!=len(ids) or len(chosen)!=profile['n']:
+        raise ValueError('Retest cohort mismatch')
+    return chosen
+
+
 async def execute(args):
     b = args.benchmark
     a = settings(args)
-    cases = dataset(b, args.inputs)
+    cases = select_stage(b, args.stage, dataset(b, args.inputs))
     print(b, len(cases), 'questions', a.model, a.reasoning_effort)
     if args.phase == 'prepare':
         return
-    root = args.output/b/args.model
+    root = args.output/args.stage/b/args.model
     root.mkdir(parents=True, exist_ok=True)
     with (root/'run.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -211,7 +234,7 @@ async def execute(args):
                 await runner.judge(root, cases, JUDGE, LABEL, os.environ['MARITACA_API_KEY'],
                                    workers=args.judge_workers, timeout=a.timeout)
             result = core.summarize(root, cases, LABEL)
-            if not result['complete'] or result['n_judgments'] != 3934:
+            if not result['complete'] or result['n_judgments'] != sum(len(core.criteria(c)) for c in cases):
                 raise ValueError('Incomplete DRACO judgments')
             print('DRACO', result['by_generator'][a.model]['mean_score'])
         else:
@@ -223,12 +246,15 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('benchmark', choices=('draco','researchrubrics'))
     p.add_argument('phase', choices=('prepare','generate','judge','score'))
+    p.add_argument('--stage', choices=('initial','retest','informed'), default='initial')
     p.add_argument('--model', choices=tuple(MODELS), default='s51')
     p.add_argument('--inputs', type=Path, default=HERE.parent/'.cache')
     p.add_argument('--output', type=Path, default=HERE.parent/'runs')
     p.add_argument('--workers', type=int, default=12)
     p.add_argument('--judge-workers', type=int, default=16)
     args = p.parse_args()
+    if args.stage != "initial" and args.model != "s51":
+        p.error("Retest cohorts apply only to S5.1")
     if min(args.workers, args.judge_workers) < 1:
         p.error('Worker counts must be positive')
     args.inputs = args.inputs.resolve()

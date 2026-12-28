@@ -16,24 +16,18 @@ from draco_benchmark.api import make_body
 
 
 class ResultsTest(unittest.TestCase):
-    def test_reference_and_cache(self):
-        rows, stats = verify.verify()
-        self.assertEqual(len(rows), 15)
-        self.assertEqual(stats, {'prices': 65, 'scores': 25, 'external': 5})
-        uncached, _ = verify.verify(hit=0)
-        self.assertTrue(all(a[2] > b[2] for a, b in zip(uncached, rows)))
-        with self.assertRaises(ValueError):
-            verify.verify(hit=1.01)
+    def test_reference(self):
+        rows = verify.verify()
+        self.assertEqual(len(rows),16)
+        self.assertAlmostEqual(sum(x[0] for x in rows.values())/16,82.31359,places=4)
+        self.assertAlmostEqual(verify.custo_brl([1000000,1000000]),2.595)
 
-    def test_tiers_and_imputation(self):
-        cell = dict(usage={'regular': [1000, 500], 'long': [200, 100]},
-                    imputed_calls=1, measured_calls=2, estimated=True)
-        pricing = dict(currency='USD', regular=[2, 1, 4], long=[3, 2, 6])
-        self.assertAlmostEqual(verify.price(cell, pricing, 2, 5, .5),
-                               (1500 + 2000 + 500 + 600) * 1.5 * 5 / 2000)
-        cell['estimated'] = False
+    def test_tampered_vote(self):
+        row=verify.ler('evidence/research')['draco'][0]
+        data=dict(row['initial'])
+        data['votes']='0'*len(row['weights'])
         with self.assertRaises(ValueError):
-            verify.price(cell, pricing, 2, 5, .5)
+            verify.rubric('draco',row['weights'],data)
 
     def test_signed_grades(self):
         criteria = [dict(weight=2), dict(weight=-1)]

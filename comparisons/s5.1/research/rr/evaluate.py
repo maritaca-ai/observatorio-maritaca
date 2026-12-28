@@ -311,13 +311,13 @@ async def judge_and_score(args, run, cases, spec, online):
             scores[cid]=0.0
         elif len(votes.get(cid, {})) == len(case['rubrics']):
             scores[cid] = question_score(case['rubrics'], [votes[cid][i] for i in range(len(case['rubrics']))])
-    complete = len(scores) == 101
-    result = dict(complete=complete, n_scored=len(scores), questions=101, criteria=2593, judge=spec,
+    complete = len(scores) == len(cases)
+    result = dict(complete=complete, n_scored=len(scores), questions=len(cases), criteria=sum(len(c["rubrics"]) for c in cases), judge=spec,
                   n_judge_votes=sum(len(v) for v in votes.values()),
                   zero_by_policy={c['sample_id']:len(c['rubrics']) for c in cases if c['sample_id'] in zeros},
-                  question_scores=scores, score=sum(scores.values())/101 if complete else None)
+                  question_scores=scores, score=sum(scores.values())/len(cases) if complete else None)
     write_json(run/'results.json', result)
     if not complete:
-        raise RuntimeError(f'Only {len(scores)}/101 questions complete; no benchmark score published')
+        raise RuntimeError(f'Only {len(scores)}/{len(cases)} questions complete; no benchmark score published')
     print("ResearchRubrics", result["n_scored"], result["score"], flush=True)
     return result

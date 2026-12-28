@@ -1,0 +1,80 @@
+{
+  "campanha": "Prévia S5.1 de 28/12/2026",
+  "api": {
+    "modelo": "S5.1",
+    "reasoning_effort": "xhigh",
+    "presence_penalty": 1.5,
+    "thinking_token_budget": -1,
+    "max_tokens": 65536,
+    "stream": false
+  },
+  "harbor": {
+    "benchmarks": [
+      "swev",
+      "tb21"
+    ],
+    "versao": "0.22.0",
+    "agent": "opencode",
+    "agent_version": "1.19.6",
+    "provider_npm": "@ai-sdk/openai-compatible",
+    "limit": {
+      "context": 262144,
+      "output": 65536
+    },
+    "compaction": {
+      "auto": true
+    },
+    "n_attempts": 1,
+    "n_concurrent_trials": 1,
+    "retry": {
+      "max_retries": 0
+    },
+    "agent_timeout_multiplier": 1000.0,
+    "agent_setup_timeout_multiplier": 3.0,
+    "environment_build_timeout_multiplier": 3.0
+  },
+  "swev": {
+    "nome": "SWE-bench Verified",
+    "dados": "swebench-verified-semrede",
+    "revisao_registrada_no_pacote": "86723674f04e4209ac479d0fb75d9d9f44b4377e",
+    "tarefas": 500,
+    "agent": {
+      "build": {
+        "steps": 250
+      }
+    },
+    "source": "https://github.com/laude-institute/harbor-datasets.git",
+    "path": "datasets/swebench-verified"
+  },
+  "tb21": {
+    "nome": "Terminal-Bench 2.1",
+    "dados": "harbor-framework/terminal-bench-2-1",
+    "revisao": "12b7565679ce5006230b820666353673a133db93",
+    "tarefas_no_conjunto": 89,
+    "tarefas_no_manifesto_inicial": 78,
+    "tarefas_pontuadas": 77,
+    "agent": {
+      "build": {
+        "steps": 100
+      }
+    },
+    "snapshot": false,
+    "source": "https://github.com/harbor-framework/terminal-bench-2-1.git",
+    "path": "tasks"
+  },
+  "deepswe": {
+    "nome": "DeepSWE v1.1",
+    "dados": "datacurve-ai/deep-swe",
+    "revisao": "0b9fabbb63b9104d678fe965e1632f2dd9eaa2ea",
+    "executor": "datacurve-ai/pier",
+    "revisao_executor": "0c802fc067a425345b24d1c69411aa98acf61a1d",
+    "patch_sha256": "e1c6d022a161dfdb358b41c7a8c49994b955fdb9c1b0796e117ae9a21899674d",
+    "tarefas": 113,
+    "agent": "mini-swe-agent",
+    "agent_version": "2.4.6",
+    "litellm": "1.112.0",
+    "step_limit": 500,
+    "request_timeout_sec": 1800,
+    "source": "https://github.com/datacurve-ai/deep-swe.git"
+  }
+}
