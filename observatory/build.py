@@ -375,15 +375,17 @@ def build(output, from_git=False, only=None, max_bytes=1_000_000_000, cache=None
         from observatory.s5 import export_s5
         export_s5(repo, output)
         (output/'data.json').write_bytes(encoded(data))
-        for name in ['index.html', 'styles.css', 'home.js', 'home.css', 'model-controls.js', 'averages.js', 'experience.css', 'en.js', 'i18n.js', 's5.js', 's5-renderer.js', 's5.css']:
+        for name in ['index.html', 'styles.css', 'home.js', 'home.css', 'model-controls.js', 'averages.js', 'experience.css', 'en.js', 'i18n.js', 's5.js', 's5-renderer.js', 's5.css', 's51-data.js', 's51.js', 's51.css', 's51-curves.js', 'model-scroll.js']:
             (output/name).write_bytes(repo.bytes('observatory/'+name))
         for dest, names in [('app.js', ['scatter.js', 'method.js', 'app.js']),
                             ('experience.js', ['case-performance.js', 'experience.js'])]:
             (output/dest).write_bytes(b'\n'.join(repo.bytes('observatory/'+name) for name in names))
-        for path in (HERE/'assets').iterdir():
-            target = output/'assets'/path.name
-            target.parent.mkdir(exist_ok=True)
-            target.write_bytes(repo.bytes('observatory/assets/'+path.name))
+        for path in sorted((HERE/'assets').rglob('*')):
+            if path.is_file():
+                relative = path.relative_to(HERE)
+                target = output / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(repo.bytes('observatory/' + relative.as_posix()))
         html = (output/'index.html').read_text()
         for asset in output.iterdir():
             if asset.suffix in ('.js', '.css'):

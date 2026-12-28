@@ -19,7 +19,7 @@ python3.13 verify.py
 | ResearchRubrics | 73,91 | 714,42 |
 | DeepSWE v1.1 | 62,83 | 1.100,66 |
 | SWE-bench Verified | 79,40 | 188,27 |
-| Terminal-Bench 2.1 | 76,62 | 256,73 |
+| [Terminal-Bench 2.1 (77/89)](METODOLOGIA.md#terminal-bench-21) | 76,62 | 256,73 |
 | APEX-Agents v1.1 | 76,09 | 239,61 |
 | Tau 3 | 68,91 | 54,62 |
 | OAB | 89,20 | 41,26 |
