@@ -273,7 +273,7 @@ test('four selectors and unweighted averages cover the 16 distinct benchmarks, i
 });
 test('all chart points use the full results with no audit control or alternative mode',()=>{
   for (const en of [true,false]) {
-    assert(!/audit|switch|curve-help|trapaça|partial|parcial/i.test(curves.markup(en)));
+    assert(!/audit|curve-help|trapaça|partial|parcial/i.test(curves.markup(en)));
     for(const [area,ids] of Object.entries(curves.groups)){
       for(const id of ['avg',...ids]){
         const points=curves.values(area,id,en);
@@ -345,5 +345,27 @@ test('S5.1 matches the published evidence for all 16 scores and costs',()=>{
   for (const [id, result] of Object.entries(reference)) {
     assert.equal(data.rows[id].s51.score,result.score,id);
     assert.equal(data.rows[id].s51.cost,result.brl_per_1000,id);
+  }
+});
+
+test('S5 is an optional point for all averages and individual benchmarks', () => {
+  for (const en of [false,true]) {
+    const html = curves.markup(en);
+    assert.equal(count(html,'role="switch"'),1);
+    assert(!html.includes('checked'));
+    for (const [group,keys] of Object.entries(curves.groups)) {
+      for (const key of ['avg',...keys]) {
+        const defaults = curves.values(group,key,en);
+        const expanded = curves.values(group,key,en,true);
+        assert(!defaults.some(p=>p.id==='s5'));
+        assert.deepEqual(expanded.slice(0,-1),defaults);
+        const point = expanded.at(-1);
+        assert.equal(point.id,'s5');
+        const selected = key==='avg' ? keys : [key];
+        const mean = field=>selected.reduce((sum,id)=>sum+data.rows[id].s5[field],0)/selected.length;
+        assert.equal(point.score,mean('score'));
+        assert.equal(point.cost,mean('cost')/(en?data.fx:1));
+      }
+    }
   }
 });

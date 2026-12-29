@@ -10,6 +10,45 @@ s51-curves {
   color: var(--forest);
   margin: 1.5rem 0;
 }
+.curve-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1rem; }
+s51-curves .s5-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 2.75rem;
+  color: #254c40;
+  cursor: pointer;
+  font-size: .94rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+s51-curves .s5-switch input {
+  appearance: none;
+  margin: 0;
+  border: 1px solid #70897f;
+  border-radius: 1rem;
+  width: 2.5rem;
+  height: 1.4rem;
+  background: #edf2ee;
+  display: grid;
+  align-items: center;
+  padding: 0 .16rem;
+  cursor: inherit;
+}
+s51-curves .s5-switch input::before {
+  content: "";
+  width: .92rem;
+  height: .92rem;
+  border-radius: 50%;
+  background: #526b61;
+}
+s51-curves .s5-switch input:checked { background: #246945; border-color: #246945; }
+s51-curves .s5-switch input:checked::before { justify-self: end; background: white; }
+s51-curves .s5-switch input:focus-visible { outline: 2px solid #347252; outline-offset: 3px; }
+@media (forced-colors: active) {
+  s51-curves .s5-switch input { appearance: auto; }
+  s51-curves .s5-switch input::before { display: none; }
+}
 .curve-toolbar h2 { font-size: 1.5rem; margin-bottom: .25rem; }
 .curve-axis {
   color: var(--muted);
