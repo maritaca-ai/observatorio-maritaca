@@ -10,7 +10,7 @@ const S51 = (() => {
   const benchmarkTypes = {
     deepswe: ["Engenharia de software", "Software engineering"],
     swev: ["Resolução de issues no GitHub", "Resolving GitHub issues"],
-    tb21: ["77 de 89 tarefas", "77 of 89 tasks"],
+    tb21: ["78 de 89 tarefas", "78 of 89 tasks"],
     draco: ["Pesquisa multidisciplinar", "Cross-domain research"],
     researchrubrics: ["Pesquisa aprofundada", "In-depth web research"],
     tau3: ["Uso de ferramentas em vários turnos", "Multi-turn tool use"],
@@ -26,30 +26,51 @@ const S51 = (() => {
     enade_qa: ["Prova de ciências da saúde", "Health sciences exam"],
   };
   const profiles = {
-    s51: ["S5.1", "xhigh"],
-    s5: ["S5", "xhigh"],
-    luna: ["Luna 6", "max"],
-    haiku: ["Haiku 5.5", "max"],
-    ds1214: ["DS V4.1", "Flash 1214 · max"],
-  };
-
+  "s51": [
+    "S5.1",
+    "xhigh"
+  ],
+  "low": [
+    "S5.1",
+    "low"
+  ],
+  "luna": [
+    "Luna 6",
+    "max"
+  ],
+  "lunaLow": [
+    "Luna 6",
+    "low"
+  ],
+  "ds1214": [
+    "DS V4.1",
+    "Flash 1214 · max"
+  ],
+  "dsLow": [
+    "DS V4.1",
+    "Flash 1214 · low"
+  ],
+  "haiku": [
+    "Haiku 5.5",
+    "max"
+  ],
+  "s5": [
+    "S5",
+    "xhigh"
+  ]
+};
   const agentic = ["apex11", "tau3"];
 
   function apexNote(data, language) {
+    const en = language === 'en';
     const row = data.rows.apex11;
-    if (!row) return "";
-    const en = language === "en";
     const done = row.s51.completed;
-    const partial = done < row.n
-      ? (en ? ` S5.1 is provisional (${done} of ${row.n} tasks).`
-            : ` O resultado do S5.1 é parcial (${done} de ${row.n} tarefas).`)
-      : "";
-    const source = en
-      ? "For APEX-Agents v1.1, we used Mercor’s mean scores for Luna, Haiku and DeepSeek. We estimated their costs from 24 tasks, using peak rates for DeepSeek."
-      : "No APEX-Agents v1.1, usamos as notas médias da Mercor para Luna, Haiku e DeepSeek. Estimamos os custos desses modelos com base em 24 tarefas, com tarifa de pico para o DeepSeek.";
-    return source + partial;
+    const source = data.apexNote[en ? 'en' : 'pt'];
+    if (done < row.n) return source + (en
+      ? ' S5.1 is provisional (' + done + ' of ' + row.n + ' tasks).'
+      : ' O resultado do S5.1 é parcial (' + done + ' de ' + row.n + ' tarefas).');
+    return source;
   }
-
   function markup(data, language) {
     const en = language === "en";
     const t = (pt, english) => en ? english : pt;
@@ -86,7 +107,7 @@ const S51 = (() => {
       groups: [
         [t("Pesquisa profunda", "Deep research"), research],
         [t("Programação", "Coding"), ["deepswe", "swev", "tb21"]],
-        ["Agentic English", agentic],
+        [t("Uso de ferramentas", "Tool use"), agentic],
         portuguese,
       ],
       names,

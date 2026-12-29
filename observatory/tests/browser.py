@@ -40,7 +40,9 @@ def main():
             for key in ('avg', panel.locator('option').nth(1).get_attribute('value')):
                 panel.locator('select').select_option(key)
                 plot = panel.locator('.curve-plot svg')
-                assert plot.locator('[data-series]').count() >= 4
+                assert plot.locator('[data-series]').count() == 7
+                assert plot.locator('[data-pair]').count() == 3
+                assert not plot.locator('[data-series="s5"]').count()
                 assert not plot.locator('g[stroke-dasharray], path[stroke-dasharray]').count()
 
         go('inicio?size=all&mode=all')

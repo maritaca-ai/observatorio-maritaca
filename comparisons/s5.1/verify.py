@@ -1,4 +1,4 @@
-"""Confere a agregação do S5.1 em 28/12/2026. Só usa arquivos locais."""
+"""Confere a agregação do S5.1 em 29/12/2026. Só usa arquivos locais."""
 
 import json, hashlib
 import math
@@ -89,7 +89,7 @@ def calcular():
         ]
         yield k, fmean(i["score"] for i in rodada), 1000 * fmean(custos)
     for k, itens in ler("evidence/coding").items():
-        n = {"swev": 500, "tb21": 77, "deepswe": 113}[k]
+        n = {"swev": 500, "tb21": 78, "deepswe": 113}[k]
         conferir(len(itens) == len({i["tarefa_sha256"] for i in itens}) == n, k)
         conferir(all(i["nota"] in (0, 1) and i["tentativas"] >= 1 for i in itens), k)
         for item in itens:
@@ -166,9 +166,9 @@ def main():
     print(f"{'S5.1 xhigh':<27} {'Nota':>7} {'R$/mil':>10}")
     for key, ref in ler("results")["results"].items():
         score, cost = rows[key]
-        print(f"{ref['name']:<27} {score:7.2f} {cost:10.2f}")
+        print(f"{ref['name']:<27} {score:7.1f} {cost:10.2f}")
     print(
-        f"{'Média dos 16 benchmarks':<27} {fmean(s for s, c in rows.values()):7.2f} {fmean(c for s, c in rows.values()):10.2f}"
+        f"{'Média dos 16 benchmarks':<27} {fmean(s for s, c in rows.values()):7.1f} {fmean(c for s, c in rows.values()):10.2f}"
     )
     print(
         f"APEX em reais sem conversão intermediária: R$ {custo_brl(ler('evidence/apex')['tokens']) * 1000 / 240:.2f}/mil"

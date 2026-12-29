@@ -1,14 +1,5 @@
 "use strict";
 const S51Curves = (() => {
-  const models = ['s51', 'luna', 'haiku', 'ds1214'];
-  const labels = ['S5.1', 'Luna 6', 'Haiku 5.5', 'DeepSeek 1214'];
-  const series = models.map(key => 'var(--curve-' + key + ')');
-  const brands = {
-    s51:    {company:'Maritaca AI', file:'mark.svg'},
-    luna:   {company:'OpenAI',      file:'brands/openai.svg'},
-    haiku:  {company:'Anthropic',   file:'brands/anthropic.svg'},
-    ds1214: {company:'DeepSeek',    file:'brands/deepseek.svg'},
-  };
   const research = ['draco', 'researchrubrics'];
   const coding = ['deepswe', 'swev', 'tb21'];
   const portuguese = S5Benchmarks.groups.find(([name]) => name === 'PT-BR')[1];
@@ -16,48 +7,7 @@ const S51Curves = (() => {
     overall: [...research, ...coding, ...S51.agentic, ...portuguese],
     research, coding, portuguese
   };
-  const mean = numbers => numbers.reduce((sum,n) => sum+n, 0) / numbers.length;
   const choices = {overall:'avg', research:'avg', coding:'avg', portuguese:'avg'};
-
-  function values(area, key, en) {
-    const ids = key === 'avg' ? groups[area] : [key];
-    const rows = S51Data.rows;
-    return models.map((model, i) => {
-      const cells = ids.map(id => rows[id][model]);
-      if (cells.some(c => !Number.isFinite(c?.score) || !Number.isFinite(c?.cost))) return null;
-      const score = mean(cells.map(c => c.score));
-      const cost = mean(cells.map(c => c.cost)) / (en ? S51Data.fx : 1);
-      const toolMean = k => mean(cells.map(c => c.web?.[k] ?? 0)) / (en ? S51Data.fx : 1);
-      const search = toolMean('search'), read = toolMean('read');
-      return {i, name:labels[i], cost, score, search, read, estimated:cells.some(c => c.estimated)};
-    }).filter(Boolean);
-  }
-
-  function scales(points) {
-    const costs = points.map(p => p.cost), scores = points.map(p => p.score);
-    const min = Math.min(...costs), max = Math.max(...costs);
-    const pad = Math.max(1.38, (max/min)**0.135);
-    const low = Math.min(...scores), high = Math.max(...scores);
-    const span = Math.max(high-low, 1.5);
-    const step = [0.5,1,2,2.5,5,10,20].find(n => n >= span/4);
-    let floor = Math.max(0, Math.floor((low - .24*span)/step)*step);
-    const ceil = Math.min(100, Math.ceil((high + .24*span)/step)*step);
-    floor = Math.max(0, Math.min(floor,ceil - 5*step));
-    return {lo:min/pad, hi:max*pad, floor, ceil, step};
-  }
-
-  function tickValues(lo,hi,width) {
-    const ticks = [];
-    const factors = hi/lo > 15 ? [1,2,5] : [1,1.5,2,3,4,5,7];
-    for (let power=Math.floor(Math.log10(lo));power<=Math.ceil(Math.log10(hi));power++) {
-      for (const m of factors) {
-        const value=Number((m*10**power).toPrecision(5));
-        if(value < lo || value > hi) continue;
-        if(!ticks.length || Math.log(value/ticks.at(-1))/Math.log(hi/lo)*width >= 48) ticks.push(value);
-      }
-    }
-    return ticks;
-  }
 
   function copy(en) {
     const t=(pt,english)=>en ? english : pt;
@@ -70,7 +20,7 @@ const S51Curves = (() => {
     const currency=t('R$','US$');
     const format=(v,d=2)=>v.toLocaleString(en?'en-US':'pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
     const price=p=>currency+' '+format(p.cost);
-    const names={...S51.names, tb21:S51.names.tb21+" (77/89)"};
+    const names={...S51.names, tb21:S51.names.tb21+" (78/89)"};
     return {t,headings,currency,format,price,names};
   }
 
@@ -89,142 +39,166 @@ const S51Curves = (() => {
       '<div class="curve-grid">'+panels+'</div>';
   }
 
-  const ns='http://www.w3.org/2000/svg';
-  function add(node,tag,attrs,words){
-    const child=document.createElementNS(ns,tag);
-    for(const [key,value] of Object.entries(attrs))child.setAttribute(key,String(value));
-    if(words!==undefined)child.textContent=words;
-    node.append(child);
-    return child;
+const series=[
+  ['low','S5.1 low','maritaca','#278248'], ['s51','S5.1 xhigh','maritaca','#278248'],
+  ['lunaLow','Luna 6 low','openai','#414e4b'], ['luna','Luna 6 max','openai','#414e4b'],
+  ['dsLow','DeepSeek 1214 low','deepseek','#3e5fc9'], ['ds1214','DeepSeek 1214 max','deepseek','#3e5fc9'],
+  ['haiku','Haiku 5.5 max','anthropic','#b95632']
+];
+const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
+// The table retains S5 for comparison. Only these seven profiles are charted.
+function pointsFor(ids,lookup,fx,en) {
+  const points=[];
+  for(const [id,name,brand,color] of series) {
+    const cells=ids.map(k=>lookup(k,id));
+    if(cells.some(c=>!Number.isFinite(c?.score)|| !Number.isFinite(c?.cost)||c.cost<=0))continue;
+    const mean=key=>cells.reduce((sum,c)=>sum+c[key],0)/cells.length;
+    points.push({id,name,brand,color,score:mean('score'),cost:mean('cost')/(en?fx:1),
+      estimated:cells.some(c=>c.estimated)});
   }
-  // Place direct labels together, avoiding markers and one another.
-  const hit=(a,b,g=0)=>a.x<b.x+b.w+g&&a.x+a.w+g>b.x&&a.y<b.y+b.h+g&&a.y+a.h+g>b.y;
-  const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
-  // Only separate the artwork for near-ties, e.g. the two equal scores on ENEM-VL on a small screen.
-  function positionBrands(points,narrow) {
-    return points.map(p=>{
-      const others=points.filter(q=>q!==p);
-      const distance=q=>Math.hypot(p.x-q.x,p.y-q.y);
-      const near=others.sort((a,b)=>distance(a)-distance(b))[0];
-      const d=near?distance(near):Infinity;
-      const size=clamp(Math.floor(d)-3,14,narrow?16:18);
-      const offset=Math.max(0,(size+3-d)/2);
-      if (!offset) return {...p,size};
-      const dx=d ? (p.x-near.x)/d : (p.i<near.i?-1:1);
-      const dy=d ? (p.y-near.y)/d : 0;
-      return {...p,size,x:p.x+offset*dx,y:p.y+offset*dy};
-    });
+  return points;
+}
+function scales(points,phone=false) {
+  const scores=points.map(p=>p.score), costs=points.map(p=>Math.log10(p.cost));
+  const min=Math.min(...scores), max=Math.max(...scores), span=Math.max(max-min,1.25);
+  const step=[.25,.5,1,2,2.5,5,10,20].find(v=>v>=span/5.5)||20;
+  const floor=Math.max(0,Math.floor((min-.09*span)/step)*step);
+  const ceil=Math.min(100,Math.ceil((max+.18*span)/step)*step);
+  const pad=Math.max(.12,(Math.max(...costs)-Math.min(...costs))*(phone ? .102 : .085));
+  return {lo:10**(Math.min(...costs)-pad),hi:10**(Math.max(...costs)+pad),step,floor,ceil};
+}
+function plot(host,ids,lookup,fx,en,asset) {
+  const W=Math.floor(host.clientWidth); if(W<160) return;
+  const phone=W<475,mid=W<720, H=W<290?555:phone?485:mid?447:401;
+  const L=phone?28:36,R=W-(phone?17:23),T=36,B=H-28;
+  const lang=en?'en-US':'pt-BR',num=(v,d=2)=>v.toLocaleString(lang,{maximumFractionDigits:2,minimumFractionDigits:d});
+  const unit=en?'US$ ':'R$ ';
+  const pts=pointsFor(ids,lookup,fx,en).map(p=>({...p,
+    model:p.name,name:mid?p.name.replace(' 1214',''):p.name,
+    values:num(p.score)+' · '+unit+num(p.cost)}));
+  if(!pts.length){host.replaceChildren();return}
+  function add(parent,tag,attrs,txt){
+    const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const k in attrs)el.setAttribute(k,attrs[k]);
+    if(txt!=null)el.textContent=txt;
+    parent?.append(el);return el;
   }
-  function place(points,bounds,narrow){
-    const boxes=points.map(p=>({x:p.x-p.size/2,y:p.y-p.size/2,w:p.size,h:p.size}));
-    const choices=points.map(p=>{
-      const w=p.tw+6,h=narrow?32:36;
-      const out=[];
-      for(const gap of [p.size/2+4,25,44,62,87,112]){
-        for(const [dx,dy] of [[1,0],[-1,0],[0,-1],[0,1],[1,-1],[-1,-1],[1,1],[-1,1]]){
-          const x=clamp(p.x+dx*(gap+w/2)-w/2,bounds.left,bounds.right-w);
-          const y=clamp(p.y+dy*(gap+h/2)-h/2,bounds.top,bounds.bottom-h);
-          const q={x,y,w,h};
-          if(boxes.some(b=>hit(q,b,2)))continue;
-          const tx=clamp(p.x,x+1,x+w-1),ty=clamp(p.y,y+1,y+h-1);
-          const dist=Math.hypot(tx-p.x,ty-p.y);
-          const off=Math.hypot(p.x-x-w/2,p.y-y-h/2);
-          let penalty=dist+off*.27+(dy===0?0:2)+(dx*dy?3:0);
-          if(dx===0&&dy===-1&&p.i===3)penalty-=3;
-          if(!out.some(o=>Math.abs(o.x-x)<1&&Math.abs(o.y-y)<1))out.push({...q,tx,ty,dist,penalty});
+  const svg=add(null,'svg',{width:'100%',height:H,viewBox:[0,0,W,H].join(' '),role:'img',
+    'aria-label':pts.map(p=>p.model+' · '+p.values).join(' / '),'data-count':ids.length});
+  host.replaceChildren(svg);
+  const line=(x1,y1,x2,y2,attrs={})=>add(svg,'line',{x1,y1,x2,y2,stroke:'#e0ebe5',...attrs});
+  const text=(node,x,y,t,a='middle',size=12,ink='#536c62',weight=400)=>add(node,'text',{x,y,'font-size':size,'font-weight':weight,'text-anchor':a,fill:ink,'dominant-baseline':'central'},t);
+  const {lo,hi,step,floor,ceil}=scales(pts,phone);
+  const a=Math.log10(lo), b=Math.log10(hi);
+  const X=c=>L+(R-L)*(Math.log10(c)-a)/(b-a), Y=s=>B-(B-T)*(s-floor)/(ceil-floor);
+  text(svg,0,11,en?'Score (0–100)':'Nota (0–100)','start',phone?12:13);
+  for(let n=floor;n<=ceil+.001;n+=step){
+    line(L,Y(n),R,Y(n));text(svg,L-6,Y(n),num(n,0),'end',phone?11:12);
+  }
+  let last=-90;
+  for(let n=Math.floor(a);n<=Math.ceil(b);n++)for(const f of (b-a<1.25?[1,1.5,2,3,4,5,7]:[1,2,5])){
+    const k=f*10**n,x=X(k);
+    if(x<L || x>R || x-last<(phone?47:61)) continue;
+    last=x;line(x,T,x,B,{'stroke-dasharray':'2 4'});text(svg,x,B+17,num(k,0),'middle',phone?11:12);
+  }
+  for(const p of pts){p.x=X(p.cost);p.y=Y(p.score)}
+  // Sample the connecting segments to discourage labels across family lines.
+  const paths=[];
+  for(const brand of ['maritaca','openai','deepseek']){
+    const [p,q]=pts.filter(p=>p.brand===brand);if(!q)continue;
+    line(p.x,p.y,q.x,q.y,{stroke:p.color,'stroke-width':1.3,opacity:.77,'data-pair':brand});
+    const n=Math.ceil(Math.hypot(q.x-p.x,q.y-p.y)/5)||1;
+    for(let i=0;i<=n;i++)paths.push({x:p.x+(q.x-p.x)*i/n,y:p.y+(q.y-p.y)*i/n});
+  }
+  const leaders=add(svg,'g',{}), labels=[],fs=phone?(W<295?11.3:12.45):mid?12.8:15;
+  for(const p of pts){
+    const nearest=Math.min(...pts.filter(q=>q!==p).map(q=>Math.hypot(q.x-p.x,q.y-p.y)));
+    p.size=Math.min((p.brand==='maritaca'?23:20)*(phone ? .84 : 1),nearest-2);
+  }
+  for(const p of pts){
+    const g=add(svg,'g',{'data-label':p.id,'paint-order':'stroke',stroke:'#fff','stroke-width':3.5,'stroke-linejoin':'round'});
+    const m=text(g,0,0,p.name,'middle',fs,p.brand==='maritaca'?'#237341':'#173b33',500);
+    const v=text(g,0,0,p.values,'middle',fs-.5);
+    const w=Math.ceil(Math.max(m.getComputedTextLength(),v.getComputedTextLength()))+4,h=2*fs+7;
+    const opts=[],seen=new Set();
+    function candidate(x,y){
+      x=clamp(x,L+1,W-w-2);y=clamp(y,T-5,B-h+4);
+      const key=Math.round(x)+' '+Math.round(y);
+      if(seen.has(key))return;
+      seen.add(key);
+      const hit=(q,pad)=>q.x>x-pad&&q.x<x+w+pad&&q.y>y-pad&&q.y<y+h+pad;
+      if(pts.some(q=>hit(q,Math.max(6,q.size/2)+3)))return;
+      const dx=p.x-clamp(p.x,x,x+w),dy=p.y-clamp(p.y,y,y+h);
+      const d=Math.hypot(dx,dy);
+      const cost=d+Math.hypot(p.x-x-w/2,p.y-y-h/2)*.26+(paths.some(q=>hit(q,3))?46:0)
+          +(d<17 && Math.abs(dx)<3 && Math.abs(dy)>10 ? -4:0)
+          +(Math.abs(p.x-x-w/2)>.4*w && Math.abs(p.y-y-h/2)>h*.55 ? 6 : 0);
+      opts.push({x,y,w,h,cost,d});
+    }
+    for(const d of [15,25,40,60,85,115,150,190,235,280,335,400]){
+      for(const f of [-1,1]){
+        for(const u of [0,.32,-.32,.6,-.6,1,-1]){
+          candidate(p.x-w/2+u*w,p.y-h/2+f*(d+h/2));
+          candidate(p.x-w/2+f*(w/2+d),p.y-h/2+u*h);
         }
       }
-      return out.sort((a,b)=>a.penalty-b.penalty);
-    });
-    const order=points.map((_,i)=>i).sort((i,j)=>choices[i].length-choices[j].length);
-    let best=null,score=Infinity;
-    const chosen=[];
-    function search(level,sum){
-      if(level===order.length){score=sum;best=chosen.slice();return}
-      const i=order[level];
-      for(const q of choices[i]){
-        if(sum+q.penalty>=score)break;
-        if(chosen.some(b=>b&&hit(b,q,4)))continue;
-        chosen[i]=q;search(level+1,sum+q.penalty);chosen[i]=null;
+    }
+    opts.sort((a,b)=>a.cost-b.cost);
+    labels.push({p,g,m,v,opts});
+  }
+  const collides=(a,b)=>a.x<b.x+b.w+4&&b.x<a.x+a.w+4&&a.y<b.y+b.h+5&&b.y<a.y+a.h+5;
+  // Keep the search bounded even when several models have nearly equal scores.
+  let beam=[{boxes:[],cost:0}];
+  for(const label of labels.sort((a,b)=>a.opts.length-b.opts.length)){
+    const next=[];
+    for(const state of beam){
+      let count=0;
+      for(const box of label.opts){
+        if(state.boxes.some(b=>collides(box,b)))continue;
+        next.push({boxes:[...state.boxes,box],cost:state.cost+box.cost+box.d**2/95});
+        if(++count>=10)break;
       }
     }
-    search(0,0);
-    return best;
+    beam=next.sort((a,b)=>a.cost-b.cost).slice(0,60);
   }
-
-  function draw(host,area,key,en) {
-    const W=Math.floor(host.getBoundingClientRect().width);
-    if (!W) return;
-    const narrow=W<450;
-    const {t,headings,format,price,names}=copy(en);
-    const pts=values(area,key,en);
-    const {lo,hi,floor,ceil,step}=scales(pts);
-    const L=step%1?39:29,R=W-19,T=26,B=W>800?304:narrow?284:257,H=B+28;
-    const X=v=>L+Math.log(v/lo)/Math.log(hi/lo)*(R-L),Y=v=>B-(v-floor)/(ceil-floor)*(B-T);
-    const detail=p=>p.name+' · '+format(p.score)+t(' pontos · ',' points · ')+price(p)+t(' por mil tarefas',' per 1,000 tasks')+
-      (p.search+p.read ? ' (tokens '+price({cost:p.cost-p.search-p.read})+t(', buscas ',', searches ')+price({cost:p.search})+t(', leituras ',', reads ')+price({cost:p.read})+')' : '');
-    const fig=document.createElementNS(ns,'svg');
-    fig.setAttribute('width',W);fig.setAttribute('height',H);
-    fig.setAttribute('role','img');
-    const title=key==='avg' ? headings[area] : names[key];
-    fig.setAttribute('aria-label',title+'. '+pts.map(detail).join('. '));
-    const grid=add(fig,'g',{'pointer-events':'none',class:'curve-ticks'});
-    add(grid,'text',{x:1,y:12},t('Nota (0–100)','Score (0–100)'));
-    for(let v=floor;v<=ceil;v+=step){
-      const y=Y(v);
-      add(grid,'line',{x1:L,x2:R,y1:y,y2:y,stroke:'var(--line)',opacity:v===floor?1:.7});
-      add(grid,'text',{x:L-7,y:y+4,'text-anchor':'end'},format(v,Number.isInteger(v)?0:1));
-    }
-    for(const tick of tickValues(lo,hi,R-L)){
-      const x=X(tick), word=tick.toLocaleString(en?'en-US':'pt-BR',{maximumFractionDigits:4});
-      add(grid,'line',{x1:x,x2:x,y1:T,y2:B,stroke:'var(--line)','stroke-dasharray':'2 4',opacity:.7});
-      add(grid,'text',{x:Math.min(x,W-word.length*3.9-2),y:B+20,'text-anchor':'middle'},word);
-    }
-    const markerFont=narrow?12:13,priceFont=narrow?12:12.5;
-    const ctx=document.createElement('canvas').getContext('2d');
-    const family=getComputedStyle(host).fontFamily;
-    for(const p of pts){
-      p.x=X(p.cost);p.y=Y(p.score);
-      p.label=(W<360&&p.i===3?'DS 1214':p.name)+' · '+format(p.score);
-      p.price=price(p);
-      ctx.font='500 '+markerFont+'px '+family;
-      p.tw=ctx.measureText(p.label).width;
-      ctx.font='400 '+priceFont+'px '+family;
-      p.tw=Math.ceil(Math.max(p.tw,ctx.measureText(p.price).width));
-    }
-    const marks=positionBrands(pts,narrow);
-    let boxes=place(marks,{left:L+1,right:W-1,top:15,bottom:B-1},narrow);
-    if(!boxes){
-      marks.forEach(p=>{p.label=(p.i===3?'DS 1214':p.name)+' · '+format(p.score,1);p.tw=Math.min(p.tw,111)});
-      boxes=place(marks,{left:L,right:W-1,top:14,bottom:B},narrow);
-    }
-    if(!boxes){
-      // Compact fallback at extreme zoom. Keep all figures in a text key below the points.
-      host.replaceChildren(...pts.map(p=>{
-        const item=document.createElement('p');item.textContent=detail(p);return item;
-      }));
-      return;
-    }
-    const textLayer=add(fig,'g',{'pointer-events':'none'});
-    for(const [index,p] of marks.entries()){
-      const box=boxes[index],x=box.x+box.w/2;
-      if(box.dist>19){
-        add(textLayer,'line',{x1:p.x,y1:p.y,x2:box.tx,y2:box.ty,stroke:series[p.i],opacity:.74,'stroke-width':1.2});
-      }
-      const g=add(textLayer,'g',{'text-anchor':'middle',fill:'var(--deep)','data-label':models[p.i]});
-      add(g,'text',{x,y:box.y+markerFont+1,'font-size':markerFont,'font-weight':500},p.label);
-      add(g,'text',{x,y:box.y+box.h-4,'font-size':priceFont,'font-weight':400,fill:'var(--muted)'},p.price);
-    }
-    for(const p of marks){
-      const model=models[p.i],brand=brands[model];
-      const mark=add(fig,'g',{transform:'translate('+p.x+' '+p.y+')','data-series':model});
-      add(mark,'title',{},brand.company+' · '+detail(p));
-      add(mark,'image',{href:'assets/'+brand.file,x:-p.size/2,y:-p.size/2,
-        width:p.size,height:p.size,'aria-hidden':'true'});
-    }
-    host.replaceChildren(fig);
+  if(!beam.length){
+    // At extreme zoom there may not be enough space for all labels.
+    host.replaceChildren(...pts.map(p=>{
+      const item=document.createElement('p');
+      item.textContent=p.model+' · '+p.values;
+      return item;
+    }));
+    return;
   }
+  labels.forEach(({p,g,m,v},i)=>{
+    const {x,y,w,h,d}=beam[0].boxes[i];
+    g.setAttribute('transform','translate('+(x+w/2)+' '+(y+h/2)+')');
+    m.setAttribute('y',-(fs+2)/2);v.setAttribute('y',(fs+2)/2);
+    if(d>23||p.size<13||Math.abs(x+w/2-p.x)>.34*w){
+      const ex=clamp(p.x,x+5,x+w-5),ey=clamp(p.y,y+1,y+h-1);
+      add(leaders,'line',{x1:p.x,y1:p.y,x2:ex,y2:ey,stroke:p.color,opacity:.56,'stroke-width':.85});
+    }
+  });
+  for(const p of pts){
+    const g=add(svg,'g',{'data-series':p.id,transform:'translate('+p.x+' '+p.y+')'});
+    add(g,'title',{},p.model+' · '+p.values);
+    if(p.size<13){add(g,'circle',{r:4.1,fill:p.color,stroke:'white','stroke-width':1.1});continue}
+    add(g,'circle',{r:p.size/2+1,fill:'white'});
+    add(g,'image',{href:asset(p.brand),x:-p.size/2,y:-p.size/2,width:p.size,height:p.size});
+  }
+}
 
+  function selectedIds(area,key) {
+    if(key!=='avg')return [key];
+    return groups[area];
+  }
+  function values(area,key,en){
+    return pointsFor(selectedIds(area,key),(k,id)=>S51Data.rows[k][id],S51Data.fx,en);
+  }
+  function draw(host,area,key,en){
+    const keys=selectedIds(area,key);
+    plot(host,keys,(k,id)=>S51Data.rows[k][id],S51Data.fx,en,b=>b==='maritaca'?'assets/mark.svg':'assets/brands/'+b+'.svg');
+  }
   if (typeof customElements !== 'undefined') {
     customElements.define('s51-curves',class extends HTMLElement {
       connectedCallback() {
@@ -257,5 +231,5 @@ const S51Curves = (() => {
       disconnectedCallback(){this.observer.disconnect()}
     });
   }
-  return {groups,values,scales,tickValues,markup};
+  return {groups,values,scales,markup};
 })();

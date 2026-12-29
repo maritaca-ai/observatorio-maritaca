@@ -1,19 +1,5 @@
 #navigation .s51-new{display:inline-block;margin-left:2px;color:#1a3c34;background:#cdf0bf;border-radius:5px;font-size:.69rem;line-height:1.15;padding:.12rem .28rem;letter-spacing:.01em;vertical-align:top;font-weight:600}
 
-/* Leave room for five models without changing the S5 type scale. */
-.s5-benchmarks table.s51-results { min-width: 930px; }
-@media (max-width: 700px) {
-  .s5-benchmarks table.s51-results { min-width: 800px; }
-  .s5-benchmarks .s5-table-scroll:has(.s51-results) { scroll-padding-inline-start: 144px; }
-  .s5-benchmarks .s51-results th:first-child { width: 144px; overflow-wrap: anywhere; }
-}
-@media (max-width: 370px) {
-  .s5-benchmarks table.s51-results { min-width: 648px; }
-  .s5-benchmarks .s5-table-scroll:has(.s51-results) { scroll-padding-inline-start: 108px; }
-  .s5-benchmarks .s51-results :is(th,td) { padding-inline: .4rem; }
-  .s5-benchmarks .s51-results th:first-child { width: 108px; }
-}
-
 .s51-results .s51-context { display: block; margin-top: .15rem; font-size: .75rem; color: #c2d3c8; }
 s51-curves {
   --curve-s51: #4b9d34;
@@ -99,3 +85,17 @@ s51-curves {
   s51-curves { margin-inline: -.6rem; }
   .curve-panel { padding-inline: .5rem; }
 }
+
+.s5-benchmarks table.s51-results { min-width: 1096px }
+.s5-benchmarks .s5-table-scroll:has(.s51-results) { scroll-padding-inline-start:174px }
+.s5-benchmarks .s51-results :is(th,td) {padding-inline:.55rem}
+.s5-benchmarks .s51-results th:first-child:not([colspan]) {position:sticky;left:0;z-index:1;width:174px;box-shadow:1px 0 #bddfc530}
+.s5-benchmarks .s51-results td:is([data-model="low"],[data-model="s51"]) {background:#28513f}
+.s5-benchmarks .s51-results thead th:is(:nth-child(2),:nth-child(3)){background:#2e5b45}
+@media(max-width:700px){
+ .s5-benchmarks table.s51-results {min-width:1040px}
+ .s5-benchmarks .s5-table-scroll:has(.s51-results) {scroll-padding-inline-start:138px}
+ .s5-benchmarks .s51-results th:first-child:not([colspan]){width:138px}
+ .curve-choice select{font-size:clamp(.95rem,4.75vw,1.15rem)}
+}
+@media(max-width:370px){.s5-benchmarks .s51-results th:first-child:not([colspan]){width:112px}}

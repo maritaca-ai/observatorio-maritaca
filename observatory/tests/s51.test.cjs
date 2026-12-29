@@ -10,7 +10,8 @@ const count = (s,t) => s.split(t).length - 1;
 const section = (html,id) => html.split(`data-benchmark="${id}"`)[1].split('</tr>')[0];
 const cell = (html,id,m) => section(html,id).split(`data-model="${m}"`)[1].split('</td>')[0];
 const langs = ['pt','en'];
-const models = ['s51','s5','luna','haiku','ds1214'];
+const models = ['s51','low','luna','lunaLow','ds1214','dsLow','haiku','s5'];
+const chartModels = ['low','s51','lunaLow','luna','dsLow','ds1214','haiku'];
 test('S5.1 uses the S5 layout and has one static results table', () => {
   for(const lang of langs){
     const html=render(data,lang);
@@ -18,8 +19,8 @@ test('S5.1 uses the S5 layout and has one static results table', () => {
     assert(html.includes('</s51-curves><section class="s5-benchmarks"'));
     assert.equal(count(html,'<table '),1);
     assert.equal(count(html,'data-benchmark='),16);
-    assert.equal(count(html,'<th scope="col">'),6);
-    assert.equal(count(html,'colspan="6"'),4);
+    assert.equal(count(html,'<th scope="col">'),9);
+    assert.equal(count(html,'colspan="9"'),4);
     for(const name of ['s5-table-intro','s5-legend','s5-table-scroll','s5-notes','s5-downloads']){
       assert.equal(count(html,`class="${name}"`),1);
     }
@@ -39,13 +40,13 @@ test('S5.1 leads with research and coding without changing the S5 groups',()=>{
   for(const lang of langs){
     const html = render(data,lang);
     const groups = Array.from(html.matchAll(/<tbody>(.*?)<\/tbody>/gs), ([,body])=>[
-      body.match(/scope="rowgroup" colspan="6">([^<]+)/)[1],
+      body.match(/scope="rowgroup" colspan="9">([^<]+)/)[1],
       Array.from(body.matchAll(/data-benchmark="([^"]+)"/g), ([,id])=>id)
     ]);
     assert.deepEqual(groups,[
       [lang==='pt'?'Pesquisa profunda':'Deep research',['draco','researchrubrics']],
       [lang==='pt'?'Programação':'Coding',['deepswe','swev','tb21']],
-      ['Agentic English',['apex11','tau3']],
+      [lang==='pt'?'Uso de ferramentas':'Tool use',['apex11','tau3']],
       ['PT-BR',Array.from(shared.groups[1][1])],
     ]);
     assert.equal(JSON.stringify(shared.groups),original);
@@ -63,10 +64,11 @@ test('brief descriptions use the S5 benchmark captions in each language',()=>{
     assert.deepEqual(Object.keys(labels).sort(),Object.keys(data.rows).sort());
     assert.equal(labels.enem_vl,lang==='en'?'High school exam':'Prova do ensino médio');
     assert.equal(labels.swev,lang==='en'?'Resolving GitHub issues':'Resolução de issues no GitHub');
-    assert.equal(labels.tb21,lang==='en'?'77 of 89 tasks':'77 de 89 tarefas');
+    assert.equal(labels.tb21,lang==='en'?'78 of 89 tasks':'78 de 89 tarefas');
     for(const label of Object.values(labels)) assert(label.trim().length>0);
     for(const [name,ids] of shared.groups){
-      assert(html.includes('>'+name+'</th>'));
+      const heading=name==='Agentic English'?(lang==='pt'?'Uso de ferramentas':'Tool use'):name;
+      assert(html.includes('>'+heading+'</th>'));
       for(const id of ids)assert(labels[id]);
     }
   }
@@ -131,11 +133,11 @@ test('all prices share the same styling, including ties and web cost details',()
     assert(!/lowest cost|menor custo|s5-lowest-cost/i.test(html));
   }
 });
-test('all five models use the same 690 tasks and the full verifier scores',()=>{
+test('all eight profiles use the same 691 coding tasks and the full verifier scores',()=>{
   const expected={
-    deepswe:[113,71,9,79,80,96],
-    swev:[500,397,373,369,438,408],
-    tb21:[77,59,43,61,61,69],
+    deepswe:[113,71,67,79,3,96,95,80,9],
+    swev:[500,397,371,369,293,408,404,438,373],
+    tb21:[78,60,56,61,35,70,68,62,44],
   };
   assert.equal(data.cacheShare,.90);
   for(const [id,[n,...solved]] of Object.entries(expected)){
@@ -151,7 +153,7 @@ test('all five models use the same 690 tasks and the full verifier scores',()=>{
   assert.equal(data.rows.marca_public.haiku.cost.toFixed(2),'413.99');
   assert.equal(data.rows.tau3.haiku.cost.toFixed(2),'626.10');
   assert.equal(data.rows.swev.s51.cost.toFixed(2),'188.27');
-  assert.equal(data.rows.tb21.s5.cost.toFixed(2),'178.80');
+  assert.equal(data.rows.tb21.s5.cost.toFixed(2),'176.74');
   for(const lang of langs) {
     const html=render(data,lang);
     assert(html.includes('90%'));
@@ -168,6 +170,9 @@ test('research uses verified API results, including the Haiku xhigh retests',()=
     assert.equal(row.haiku.cost.toFixed(2),price);
     assert.equal(row.haiku.score.toFixed(2),score);
     for(const m of models){
+      assert(Number.isFinite(row[m].score) && Number.isFinite(row[m].cost));
+    }
+    for(const m of Object.keys(data.progress.rows[b])){
       assert.equal(data.progress.rows[b][m].phase,'complete');
       assert.equal(data.progress.rows[b][m].cost,row[m].cost);
     }
@@ -213,11 +218,11 @@ test('archived Qwen results do not create an extra column or chart series',()=>{
   );
   for(const lang of langs){
     const html=view.render(fixture,lang);
-    assert.equal(count(html,'<th scope="col">'),6);
+    assert.equal(count(html,'<th scope="col">'),9);
     assert(!/qwen|next flash/i.test(html));
     assert(!/qwen|curve-key/i.test(view.curves.markup(lang==='en')));
     for(const area of Object.keys(view.curves.groups)){
-      assert.equal(view.curves.values(area,'avg',lang==='en').length,4);
+      assert.equal(view.curves.values(area,'avg',lang==='en').length,7);
     }
   }
 });
@@ -233,17 +238,17 @@ test('four selectors and unweighted averages cover the 16 distinct benchmarks, i
     const options=Array.from(html.split('</select>')[0].matchAll(/<option value="([^"]+)"/g),m=>m[1]);
     const rows=Array.from(render(data,en?'en':'pt').matchAll(/data-benchmark="([^"]+)"/g),m=>m[1]);
     assert.deepEqual(options,['avg',...rows]);
-    assert(html.includes('<option value="tb21">Terminal-Bench 2.1 (77/89)</option>'));
+    assert(html.includes('<option value="tb21">Terminal-Bench 2.1 (78/89)</option>'));
     assert(html.includes('<option value="tau3">Tau 3</option>'));
     assert.equal(count(html,'<option value="apex11">APEX-Agents v1.1</option>'),1);
-    assert.equal(curves.values('overall','apex11',en)[0].score,data.rows.apex11.s51.score);
+    assert.equal(curves.values('overall','apex11',en).find(p=>p.id==='s51').score,data.rows.apex11.s51.score);
     assert(!html.includes('data-area="tau3"'));
     const description=en?'Multi-turn tool use':'Uso de ferramentas em vários turnos';
     assert(section(render(data,en?'en':'pt'),'tau3').includes(description));
     assert(section(render(data,en?'en':'pt'),'tau3').includes('>Tau 3<'));
     assert.deepEqual(Array.from(html.matchAll(/data-area="([^"]+)"/g),m=>m[1]),Object.keys(g));
     assert.equal(count(html,'<option value="tau3">'),1);
-    assert.equal(curves.values('overall','tau3',en)[0].score,data.rows.tau3.s51.score);
+    assert.equal(curves.values('overall','tau3',en).find(p=>p.id==='s51').score,data.rows.tau3.s51.score);
     assert(!/<h3|curve-panel-head/.test(html));
     assert.deepEqual(Array.from(html.matchAll(/<option value="avg">([^<]+)<\/option>/g), m=>m[1]),en
       ? ['Average of 16 benchmarks','Deep research average','Coding average','PT-BR average']
@@ -254,8 +259,8 @@ test('four selectors and unweighted averages cover the 16 distinct benchmarks, i
   }
   for(const [area,rows] of Object.entries(g)){
     const points=curves.values(area,'avg',false);
-    assert.equal(points.length,4);
-    for(const [i,m] of ['s51','luna','haiku','ds1214'].entries()){
+    assert.equal(points.length,7);
+    for(const [i,m] of chartModels.entries()){
       const cells=rows.map(id=>data.rows[id][m]);
       const cost=cells.reduce((sum,c)=>sum+c.cost,0)/rows.length;
       const score=cells.reduce((sum,c)=>sum+c.score,0)/rows.length;
@@ -272,13 +277,13 @@ test('all chart points use the full results with no audit control or alternative
     for(const [area,ids] of Object.entries(curves.groups)){
       for(const id of ['avg',...ids]){
         const points=curves.values(area,id,en);
-        assert.deepEqual(Array.from(points,p=>p.name), ['S5.1','Luna 6','Haiku 5.5','DeepSeek 1214']);
+        assert.deepEqual(Array.from(points,p=>p.name), ['S5.1 low','S5.1 xhigh','Luna 6 low','Luna 6 max','DeepSeek 1214 low','DeepSeek 1214 max','Haiku 5.5 max']);
         const {lo,hi,floor,ceil}=curves.scales(points);
         for(const p of points) assert(p.cost>lo && p.cost<hi && p.score>=floor && p.score<=ceil);
       }
     }
   }
-  assert.equal(curves.values('coding','avg',false)[0].score.toFixed(2),'72.95');
+  assert.equal(curves.values('coding','avg',false).find(p=>p.id==='s51').score.toFixed(2),'73.05');
 });
 test('full coding scores match chart prices and captions in both languages',()=>{
   for (const lang of langs) {
@@ -293,7 +298,7 @@ test('full coding scores match chart prices and captions in both languages',()=>
       assert.equal(count(header, 'href='), 1);
       assert(!values.includes('href='));
       const points=curves.values('coding',id,en);
-      for(const [index,m] of ['s51','luna','haiku','ds1214'].entries()){
+      for(const [index,m] of chartModels.entries()){
         const point=points[index],markup=cell(html,id,m);
         assert(markup.includes('data-score>'+fmt(point.score,1)+'</span>'));
         assert(markup.includes('data-cost>'+(en?'US$ ':'R$ ')+fmt(point.cost)+'</span>'));
@@ -317,7 +322,7 @@ test('APEX-Agents uses mean scores and costs per 1,000 tasks, separate from the 
   assert.equal(row.s51.score.toFixed(2),'76.09');
   assert.equal((row.s51.cost/data.fx*240/1000).toFixed(2),'10.36');
   assert(!row.s51.estimated);
-  assert.equal(curves.values('overall','apex11',false)[0].estimated,false);
+  assert.equal(curves.values('overall','apex11',false).find(p=>p.id==='s51').estimated,false);
   assert.equal((row.luna.cost/data.fx*240/1000).toFixed(2),'8.00');
   for(const lang of langs) {
     const html=render(data,lang);
@@ -325,7 +330,7 @@ test('APEX-Agents uses mean scores and costs per 1,000 tasks, separate from the 
     assert(footer.includes('Mercor'));
     assert(!/provisional|parcial/i.test(footer));
     assert(!table.includes('Mercor'));
-    assert.equal(count(section(html,'apex11'),'data-cost'),5);
+    assert.equal(count(section(html,'apex11'),'data-cost'),8);
     const fixture=structuredClone(data);
     fixture.rows.apex11.s51.completed=239;
     assert(render(fixture,lang).split('</table>')[1].includes('239'));
