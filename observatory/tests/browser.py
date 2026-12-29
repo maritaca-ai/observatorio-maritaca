@@ -33,6 +33,16 @@ def main():
         def go(route):
             page.goto(origin+'/#'+route, wait_until='networkidle')
 
+        go('s5.1')
+        panels = page.locator('s51-curves .curve-panel')
+        assert panels.count() == 4
+        for panel in panels.all():
+            for key in ('avg', panel.locator('option').nth(1).get_attribute('value')):
+                panel.locator('select').select_option(key)
+                plot = panel.locator('.curve-plot svg')
+                assert plot.locator('[data-series]').count() >= 4
+                assert not plot.locator('g[stroke-dasharray], path[stroke-dasharray]').count()
+
         go('inicio?size=all&mode=all')
         assert page.locator('#home-title').inner_text().replace('\n',' ') == 'Observatório Maritaca'
         assert page.locator('.home-github').get_attribute('href') == 'https://github.com/maritaca-ai/observatorio-maritaca'

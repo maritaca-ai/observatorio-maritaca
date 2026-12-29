@@ -33,14 +33,6 @@ const S51Curves = (() => {
     }).filter(Boolean);
   }
 
-  function frontier(points) {
-    const best = [];
-    for (const p of points.slice().sort((a,b) => a.cost-b.cost || b.score-a.score)) {
-      if (!best.length || p.score > best.at(-1).score) best.push(p);
-    }
-    return best;
-  }
-
   function scales(points) {
     const costs = points.map(p => p.cost), scores = points.map(p => p.score);
     const min = Math.min(...costs), max = Math.max(...costs);
@@ -105,11 +97,10 @@ const S51Curves = (() => {
     node.append(child);
     return child;
   }
-  // Place direct labels together, avoiding markers, guide lines and one another.
+  // Place direct labels together, avoiding markers and one another.
   const hit=(a,b,g=0)=>a.x<b.x+b.w+g&&a.x+a.w+g>b.x&&a.y<b.y+b.h+g&&a.y+a.h+g>b.y;
   const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
-  // Keep the frontier at the exact data coordinates. Only separate the artwork
-  // for near-ties, e.g. the two equal scores on ENEM-VL on a small screen.
+  // Only separate the artwork for near-ties, e.g. the two equal scores on ENEM-VL on a small screen.
   function positionBrands(points,narrow) {
     return points.map(p=>{
       const others=points.filter(q=>q!==p);
@@ -124,7 +115,7 @@ const S51Curves = (() => {
       return {...p,size,x:p.x+offset*dx,y:p.y+offset*dy};
     });
   }
-  function place(points,bounds,lines,narrow){
+  function place(points,bounds,narrow){
     const boxes=points.map(p=>({x:p.x-p.size/2,y:p.y-p.size/2,w:p.size,h:p.size}));
     const choices=points.map(p=>{
       const w=p.tw+6,h=narrow?32:36;
@@ -137,9 +128,8 @@ const S51Curves = (() => {
           if(boxes.some(b=>hit(q,b,2)))continue;
           const tx=clamp(p.x,x+1,x+w-1),ty=clamp(p.y,y+1,y+h-1);
           const dist=Math.hypot(tx-p.x,ty-p.y);
-          const crossed=lines.filter(line=>hit(q,line,1)).length;
           const off=Math.hypot(p.x-x-w/2,p.y-y-h/2);
-          let penalty=dist+off*.27+crossed*30+(dy===0?0:2)+(dx*dy?3:0);
+          let penalty=dist+off*.27+(dy===0?0:2)+(dx*dy?3:0);
           if(dx===0&&dy===-1&&p.i===3)penalty-=3;
           if(!out.some(o=>Math.abs(o.x-x)<1&&Math.abs(o.y-y)<1))out.push({...q,tx,ty,dist,penalty});
         }
@@ -202,19 +192,11 @@ const S51Curves = (() => {
       ctx.font='400 '+priceFont+'px '+family;
       p.tw=Math.ceil(Math.max(p.tw,ctx.measureText(p.price).width));
     }
-    const best=frontier(pts);
-    const lines=[];
-    for(let i=0;i<best.length;i++){
-      const a=best[i],b=best[i+1];
-      lines.push({x:a.x,y:a.y,w:(b?b.x:R)-a.x,h:0});
-      if(b)lines.push({x:b.x,y:b.y,w:0,h:a.y-b.y});
-    }
-    const guide=add(fig,'g',{stroke:'var(--muted)','stroke-width':1.6,'stroke-dasharray':'5 4',opacity:.85,'pointer-events':'none'});
     const marks=positionBrands(pts,narrow);
-    let boxes=place(marks,{left:L+1,right:W-1,top:15,bottom:B-1},lines,narrow);
+    let boxes=place(marks,{left:L+1,right:W-1,top:15,bottom:B-1},narrow);
     if(!boxes){
       marks.forEach(p=>{p.label=(p.i===3?'DS 1214':p.name)+' · '+format(p.score,1);p.tw=Math.min(p.tw,111)});
-      boxes=place(marks,{left:L,right:W-1,top:14,bottom:B},lines,narrow);
+      boxes=place(marks,{left:L,right:W-1,top:14,bottom:B},narrow);
     }
     if(!boxes){
       // Compact fallback at extreme zoom. Keep all figures in a text key below the points.
@@ -222,19 +204,6 @@ const S51Curves = (() => {
         const item=document.createElement('p');item.textContent=detail(p);return item;
       }));
       return;
-    }
-    const masks=boxes.concat(marks.map(p=>({x:p.x-p.size/2,y:p.y-p.size/2,w:p.size,h:p.size})));
-    for(const line of lines){
-      const horizontal=line.w>0;
-      const start=horizontal?line.x:line.y;
-      const end=start+line.w+line.h;
-      let spans=[[start,end]];
-      for(const box of masks){
-        if(!hit(box,line,1))continue;
-        const a=(horizontal?box.x:box.y)-1,b=a+(horizontal?box.w:box.h)+2;
-        spans=spans.flatMap(([l,r])=>[[l,Math.min(r,a)],[Math.max(l,b),r]].filter(([v,w])=>w>v));
-      }
-      for(const [l,r] of spans)add(guide,'line',horizontal?{x1:l,y1:line.y,x2:r,y2:line.y}:{x1:line.x,y1:l,x2:line.x,y2:r});
     }
     const textLayer=add(fig,'g',{'pointer-events':'none'});
     for(const [index,p] of marks.entries()){
@@ -288,5 +257,5 @@ const S51Curves = (() => {
       disconnectedCallback(){this.observer.disconnect()}
     });
   }
-  return {groups,values,frontier,scales,tickValues,markup};
+  return {groups,values,scales,tickValues,markup};
 })();

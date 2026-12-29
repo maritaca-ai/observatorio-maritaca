@@ -67,7 +67,7 @@ const S51 = (() => {
           estimated: item.estimated,
           approx: item.approx,
           source: item.source,
-          digits: item.approx ? 0 : item.source ? 1 : 2,
+          digits: 1,
         };
       }
     }

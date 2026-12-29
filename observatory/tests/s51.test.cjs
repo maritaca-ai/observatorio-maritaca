@@ -85,7 +85,7 @@ test('every benchmark name links to a distinct official repository in both langu
   assert.equal(new Set(Object.values(links)).size,16);
   assert.equal(links.bluex_v2,'https://github.com/TropicAI-Research/BLUEXv2');
 });
-test('each released score and cost is displayed once, with original precision and currency',()=>{
+test('each score has one decimal and each price keeps its cents in both languages',()=>{
   for(const lang of langs){
     const html=render(data,lang);
     const fmt=(v,n)=>v.toLocaleString(lang==='pt'?'pt-BR':'en-US',{minimumFractionDigits:n,maximumFractionDigits:n});
@@ -97,7 +97,7 @@ test('each released score and cost is displayed once, with original precision an
           assert(!markup.includes('data-cost'));
           continue;
         }
-        const digits=value.approx?0:value.source?1:2;
+        const digits=1;
         assert(markup.includes(`<span class="s5-score" data-score>${value.approx?'≈ ':''}${fmt(value.score,digits)}</span>`));
         if(value.source){
           assert(markup.includes(value.source==='ms'?'Microsoft AI':'DeepSeek'));
@@ -116,7 +116,7 @@ test('BRoverbs shows only the revised score even with legacy input',()=>{
   for(const lang of langs){
     const row=section(render(fixture,lang),'broverbs');
     assert.equal(count(row,'data-score'),models.length);
-    assert(row.includes(lang==='pt'?'97,93':'97.93'));
+    assert(row.includes(lang==='pt'?'97,9':'97.9'));
     assert(!/91[,.]02|Nota original|Original score|s51-score-detail/.test(row));
   }
 });
@@ -156,7 +156,7 @@ test('all five models use the same 690 tasks and the full verifier scores',()=>{
     const html=render(data,lang);
     assert(html.includes('90%'));
     assert(!html.includes('data-cost>≈'));
-    assert(cell(html,'deepswe','s51').includes(lang==='pt'?'62,83':'62.83'));
+    assert(cell(html,'deepswe','s51').includes(lang==='pt'?'62,8':'62.8'));
   }
 });
 test('research uses verified API results, including the Haiku xhigh retests',()=>{
@@ -280,26 +280,22 @@ test('all chart points use the full results with no audit control or alternative
   }
   assert.equal(curves.values('coding','avg',false)[0].score.toFixed(2),'72.95');
 });
-test('the budget frontier discards dominated models and prefers the higher score at equal cost',()=>{
-  const result=curves.frontier([{cost:1,score:2},{cost:3,score:5},{cost:1,score:3},{cost:2,score:3},{cost:5,score:4}]);
-  assert.deepEqual(Array.from(result,p=>p.score),[3,5]);
-});
 test('full coding scores match chart prices and captions in both languages',()=>{
   for (const lang of langs) {
     const en=lang==='en',html=render(data,lang);
-    const fmt=x=>x.toLocaleString(en?'en-US':'pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const fmt=(x,n=2)=>x.toLocaleString(en?'en-US':'pt-BR',{minimumFractionDigits:n,maximumFractionDigits:n});
     for (const id of curves.groups.coding){
       const s5=cell(html,id,'s5'), result=data.rows[id].s5;
       assert(!/title=|role="tooltip"|<small/.test(s5));
       const price = en ? 'US$ ' + fmt(result.cost / data.fx) : 'R$ ' + fmt(result.cost);
-      assert.equal(('<td'+s5).replace(/<[^>]+>/g, '').trim(), fmt(result.score) + price);
+      assert.equal(('<td'+s5).replace(/<[^>]+>/g, '').trim(), fmt(result.score,1) + price);
       const [header, values] = section(html,id).split('</th>');
       assert.equal(count(header, 'href='), 1);
       assert(!values.includes('href='));
       const points=curves.values('coding',id,en);
       for(const [index,m] of ['s51','luna','haiku','ds1214'].entries()){
         const point=points[index],markup=cell(html,id,m);
-        assert(markup.includes('data-score>'+fmt(point.score)+'</span>'));
+        assert(markup.includes('data-score>'+fmt(point.score,1)+'</span>'));
         assert(markup.includes('data-cost>'+(en?'US$ ':'R$ ')+fmt(point.cost)+'</span>'));
         assert(markup.includes('class="s5-cost" data-cost'));
       }
