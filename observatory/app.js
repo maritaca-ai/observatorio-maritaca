@@ -29,7 +29,7 @@ const json = (data) => esc(JSON.stringify(data, null, 2));
 const icon = (model, extra = "") =>
   `<span class="model-symbol ${extra}" style="--model-color:${esc(model.color)}">${esc(model.symbol)}</span>`;
 let D, models, benchmarks, records, app, toastTimer;
-const snapshotDate = () => new Date(state.view === "s5" ? "2026-12-01T12:00:00Z" : D.updated_at).toLocaleDateString(
+const snapshotDate = () => new Date(state.view === "s5.1" ? S51Data.asOf + "T12:00:00Z" : state.view === "s5" ? "2026-12-01T12:00:00Z" : D.updated_at).toLocaleDateString(
   i18n.locale, /^\d{4}-\d{2}-\d{2}$/.test(D.updated_at) ? {timeZone: "UTC"} : undefined);
 const state = {
   view: "inicio",
@@ -129,6 +129,7 @@ function readHash() {
   const allowed = [
     "inicio",
     "s5",
+    "s5.1",
     "descobrir",
     "panorama",
     "usos",
@@ -665,6 +666,7 @@ function render() {
   const views = {
     inicio: renderHome,
     s5: renderS5Page,
+    "s5.1": renderS51Page,
     panorama: renderPanorama,
     usos: renderUses,
     comparar: renderCompare,
@@ -680,7 +682,7 @@ function render() {
     if (a.dataset.view === state.view) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
-  document.title = i18n.t({ s5: "S5", inicio: "S5 Nano", panorama: "Resultados", usos: "Usos", comparar: "Comparar modelos", modelos: "Modelos", metodo: "Como avaliamos" }[state.view]) + " · " + i18n.t("Observatório Maritaca");
+  document.title = i18n.t({ "s5.1": "S5.1", s5: "S5", inicio: "S5 Nano", panorama: "Resultados", usos: "Usos", comparar: "Comparar modelos", modelos: "Modelos", metodo: "Como avaliamos" }[state.view]) + " · " + i18n.t("Observatório Maritaca");
   if (experienceActive()) queueMicrotask(loadExperience);
   if (state.view === "modelos" && state.focusModel) queueMicrotask(() => document.getElementById(`model-card-${state.focusModel}`)?.scrollIntoView({block:"center",behavior:"instant"}));
 }

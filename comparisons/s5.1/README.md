@@ -1,6 +1,6 @@
 # S5.1 · 16 benchmarks
 
-Resultados de 28 de dezembro de 2026 com esforço de raciocínio `xhigh`. A média simples foi **82,31 pontos**, com custo médio de **R$ 249,65 por mil tarefas**. Os números abaixo usam a população completa definida para cada benchmark.
+Resultados de 29 de dezembro de 2026 com esforço de raciocínio `xhigh`. A média simples foi **82,33 pontos**, com custo médio de **R$ 249,46 por mil tarefas**. Os números abaixo usam a população completa definida para cada benchmark.
 
 [Metodologia](METODOLOGIA.md) · [Protocolos e revisões](protocols.json) · [Resultados sem arredondamento](results.json) · [Arquivos e hashes](manifest.json) · [Edição anterior de 15 benchmarks](historical/2026-12-24/)
 
@@ -15,22 +15,22 @@ python3.13 verify.py
 
 | Benchmark | Nota | R$ por mil tarefas |
 |---|---:|---:|
-| DRACO | 76,78 | 1.078,13 |
-| ResearchRubrics | 73,91 | 714,42 |
-| DeepSWE v1.1 | 62,83 | 1.100,66 |
-| SWE-bench Verified | 79,40 | 188,27 |
-| Terminal-Bench 2.1 | 76,62 | 256,73 |
-| APEX-Agents v1.1 | 76,09 | 239,61 |
-| Tau 3 | 68,91 | 54,62 |
-| OAB | 89,20 | 41,26 |
-| Magis-Bench | 62,81 | 49,90 |
-| Prosa-PT | 90,58 | 20,77 |
-| BLUEX v2 | 93,31 | 14,17 |
-| MARCA | 95,04 | 204,94 |
-| BRoverbs | 97,93 | 0,87 |
-| CondutaBench | 89,73 | 23,42 |
-| ENEM-VL | 96,18 | 1,59 |
-| ENADE-QA | 87,71 | 5,12 |
+| DRACO | 76,8 | 1.078,13 |
+| ResearchRubrics | 73,9 | 714,42 |
+| DeepSWE v1.1 | 62,8 | 1.100,66 |
+| SWE-bench Verified | 79,4 | 188,27 |
+| [Terminal-Bench 2.1 (78/89)](METODOLOGIA.md#terminal-bench-21) | 76,9 | 253,56 |
+| APEX-Agents v1.1 | 76,1 | 239,61 |
+| Tau 3 | 68,9 | 54,62 |
+| OAB | 89,2 | 41,26 |
+| Magis-Bench | 62,8 | 49,90 |
+| Prosa-PT | 90,6 | 20,77 |
+| BLUEX v2 | 93,3 | 14,17 |
+| MARCA | 95,0 | 204,94 |
+| BRoverbs | 97,9 | 0,87 |
+| CondutaBench | 89,7 | 23,42 |
+| ENEM-VL | 96,2 | 1,59 |
+| ENADE-QA | 87,7 | 5,12 |
 
 O APEX preserva o valor da prévia. O cálculo direto em reais dá R$ 244,01 por mil tarefas. A [metodologia](METODOLOGIA.md#custos) explica a diferença.
 

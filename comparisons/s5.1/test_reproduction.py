@@ -19,7 +19,7 @@ class ResultsTest(unittest.TestCase):
     def test_reference(self):
         rows = verify.verify()
         self.assertEqual(len(rows),16)
-        self.assertAlmostEqual(sum(x[0] for x in rows.values())/16,82.31359,places=4)
+        self.assertAlmostEqual(sum(x[0] for x in rows.values())/16,82.33232,places=4)
         self.assertAlmostEqual(verify.custo_brl([1000000,1000000]),2.595)
 
     def test_tampered_vote(self):
