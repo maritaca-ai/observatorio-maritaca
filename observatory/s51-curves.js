@@ -20,14 +20,13 @@ const S51Curves = (() => {
     const currency=t('R$','US$');
     const format=(v,d=2)=>v.toLocaleString(en?'en-US':'pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
     const price=p=>currency+' '+format(p.cost);
-    const names={...S51.names, tb21:S51.names.tb21+" (78/89)"};
-    return {t,headings,currency,format,price,names};
+    return {t,headings,currency,format,price};
   }
 
   function markup(en) {
-    const {t,headings,currency,names}=copy(en);
+    const {t,headings,currency}=copy(en);
     const panels=Object.entries(groups).map(([area,ids])=>{
-      const options=ids.map(id=>'<option value="'+id+'">'+names[id]+'</option>').join('');
+      const options=ids.map(id=>'<option value="'+id+'">'+S51.names[id]+'</option>').join('');
       const label=t('Selecionar benchmark','Select benchmark')+' · '+headings[area];
       return '<section class="curve-panel" data-area="'+area+'">'+
         '<div class="curve-choice"><select aria-label="'+label+'">'+

@@ -10,7 +10,7 @@ const S51 = (() => {
   const benchmarkTypes = {
     deepswe: ["Engenharia de software", "Software engineering"],
     swev: ["Resolução de issues no GitHub", "Resolving GitHub issues"],
-    tb21: ["78 de 89 tarefas", "78 of 89 tasks"],
+    tb21: ["Tarefas no terminal", "Terminal tasks"],
     draco: ["Pesquisa multidisciplinar", "Cross-domain research"],
     researchrubrics: ["Pesquisa aprofundada", "In-depth web research"],
     tau3: ["Uso de ferramentas em vários turnos", "Multi-turn tool use"],

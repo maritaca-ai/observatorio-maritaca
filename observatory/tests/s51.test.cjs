@@ -64,7 +64,7 @@ test('brief descriptions use the S5 benchmark captions in each language',()=>{
     assert.deepEqual(Object.keys(labels).sort(),Object.keys(data.rows).sort());
     assert.equal(labels.enem_vl,lang==='en'?'High school exam':'Prova do ensino médio');
     assert.equal(labels.swev,lang==='en'?'Resolving GitHub issues':'Resolução de issues no GitHub');
-    assert.equal(labels.tb21,lang==='en'?'78 of 89 tasks':'78 de 89 tarefas');
+    assert.equal(labels.tb21,lang==='en'?'Terminal tasks':'Tarefas no terminal');
     for(const label of Object.values(labels)) assert(label.trim().length>0);
     for(const [name,ids] of shared.groups){
       const heading=name==='Agentic English'?(lang==='pt'?'Uso de ferramentas':'Tool use'):name;
@@ -238,7 +238,7 @@ test('four selectors and unweighted averages cover the 16 distinct benchmarks, i
     const options=Array.from(html.split('</select>')[0].matchAll(/<option value="([^"]+)"/g),m=>m[1]);
     const rows=Array.from(render(data,en?'en':'pt').matchAll(/data-benchmark="([^"]+)"/g),m=>m[1]);
     assert.deepEqual(options,['avg',...rows]);
-    assert(html.includes('<option value="tb21">Terminal-Bench 2.1 (78/89)</option>'));
+    assert.equal(count(html,'<option value="tb21">Terminal-Bench 2.1</option>'),2);
     assert(html.includes('<option value="tau3">Tau 3</option>'));
     assert.equal(count(html,'<option value="apex11">APEX-Agents v1.1</option>'),1);
     assert.equal(curves.values('overall','apex11',en).find(p=>p.id==='s51').score,data.rows.apex11.s51.score);
