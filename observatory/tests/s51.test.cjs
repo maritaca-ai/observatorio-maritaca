@@ -251,8 +251,8 @@ test('four selectors and unweighted averages cover the 16 distinct benchmarks, i
     assert.equal(curves.values('overall','tau3',en).find(p=>p.id==='s51').score,data.rows.tau3.s51.score);
     assert(!/<h3|curve-panel-head/.test(html));
     assert.deepEqual(Array.from(html.matchAll(/<option value="avg">([^<]+)<\/option>/g), m=>m[1]),en
-      ? ['Average of 16 benchmarks','Deep research average','Coding average','PT-BR average']
-      : ['Média dos 16 benchmarks','Média de pesquisa profunda','Média de programação','Média em PT-BR']);
+      ? ['Average across all benchmarks (16)','Deep research average','Coding average','PT-BR average']
+      : ['Média de todos os benchmarks (16)','Média de pesquisa profunda','Média de programação','Média em PT-BR']);
     assert.equal(count(html,'<select '),4);
     assert.equal(count(html,'<option '),34);
     assert(!/NaN|undefined|Infinity/.test(html));

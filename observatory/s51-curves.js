@@ -12,7 +12,7 @@ const S51Curves = (() => {
   function copy(en) {
     const t=(pt,english)=>en ? english : pt;
     const headings = {
-      overall:t('Média dos '+groups.overall.length+' benchmarks','Average of '+groups.overall.length+' benchmarks'),
+      overall:t('Média de todos os benchmarks ('+groups.overall.length+')','Average across all benchmarks ('+groups.overall.length+')'),
       research:t('Média de pesquisa profunda','Deep research average'),
       coding:t('Média de programação','Coding average'),
       portuguese:t('Média em PT-BR','PT-BR average'),
