@@ -20,14 +20,13 @@ const S51Curves = (() => {
     const currency=t('R$','US$');
     const format=(v,d=2)=>v.toLocaleString(en?'en-US':'pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
     const price=p=>currency+' '+format(p.cost);
-    const names={...S51.names, tb21:S51.names.tb21+" (78/89)"};
-    return {t,headings,currency,format,price,names};
+    return {t,headings,currency,format,price};
   }
 
   function markup(en) {
-    const {t,headings,currency,names}=copy(en);
+    const {t,headings,currency}=copy(en);
     const panels=Object.entries(groups).map(([area,ids])=>{
-      const options=ids.map(id=>'<option value="'+id+'">'+names[id]+'</option>').join('');
+      const options=ids.map(id=>'<option value="'+id+'">'+S51.names[id]+'</option>').join('');
       const label=t('Selecionar benchmark','Select benchmark')+' · '+headings[area];
       return '<section class="curve-panel" data-area="'+area+'">'+
         '<div class="curve-choice"><select aria-label="'+label+'">'+
@@ -35,7 +34,8 @@ const S51Curves = (() => {
         '<div class="curve-plot" aria-live="polite"></div>'+
         '<p class="curve-axis">'+currency+t(' por mil tarefas · escala logarítmica',' per 1,000 tasks · log scale')+'</p></section>';
     }).join('');
-    return '<div class="curve-toolbar"><h2>'+t('Nota vs custo por modelo','Score vs cost by model')+'</h2></div>'+
+    return '<div class="curve-toolbar"><h2>'+t('Nota vs custo por modelo','Score vs cost by model')+'</h2>'+
+      '<label class="s5-switch"><input type="checkbox" role="switch" autocomplete="off" />'+t('Mostrar S5','Show S5')+'</label></div>'+
       '<div class="curve-grid">'+panels+'</div>';
   }
 
@@ -43,13 +43,14 @@ const series=[
   ['low','S5.1 low','maritaca','#278248'], ['s51','S5.1 xhigh','maritaca','#278248'],
   ['lunaLow','Luna 6 low','openai','#414e4b'], ['luna','Luna 6 max','openai','#414e4b'],
   ['dsLow','DeepSeek 1214 low','deepseek','#3e5fc9'], ['ds1214','DeepSeek 1214 max','deepseek','#3e5fc9'],
-  ['haiku','Haiku 5.5 max','anthropic','#b95632']
+  ['haiku','Haiku 5.5 max','anthropic','#b95632'],
+  ['s5','S5','maritaca','#278248']
 ];
 const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
-// The table retains S5 for comparison. Only these seven profiles are charted.
-function pointsFor(ids,lookup,fx,en) {
+function pointsFor(ids,lookup,fx,en,showS5=false) {
   const points=[];
   for(const [id,name,brand,color] of series) {
+    if(id==='s5' && !showS5)continue;
     const cells=ids.map(k=>lookup(k,id));
     if(cells.some(c=>!Number.isFinite(c?.score)|| !Number.isFinite(c?.cost)||c.cost<=0))continue;
     const mean=key=>cells.reduce((sum,c)=>sum+c[key],0)/cells.length;
@@ -67,13 +68,13 @@ function scales(points,phone=false) {
   const pad=Math.max(.12,(Math.max(...costs)-Math.min(...costs))*(phone ? .102 : .085));
   return {lo:10**(Math.min(...costs)-pad),hi:10**(Math.max(...costs)+pad),step,floor,ceil};
 }
-function plot(host,ids,lookup,fx,en,asset) {
+function plot(host,ids,lookup,fx,en,asset,showS5) {
   const W=Math.floor(host.clientWidth); if(W<160) return;
   const phone=W<475,mid=W<720, H=W<290?555:phone?485:mid?447:401;
   const L=phone?28:36,R=W-(phone?17:23),T=36,B=H-28;
   const lang=en?'en-US':'pt-BR',num=(v,d=2)=>v.toLocaleString(lang,{maximumFractionDigits:2,minimumFractionDigits:d});
   const unit=en?'US$ ':'R$ ';
-  const pts=pointsFor(ids,lookup,fx,en).map(p=>({...p,
+  const pts=pointsFor(ids,lookup,fx,en,showS5).map(p=>({...p,
     model:p.name,name:mid?p.name.replace(' 1214',''):p.name,
     values:num(p.score)+' · '+unit+num(p.cost)}));
   if(!pts.length){host.replaceChildren();return}
@@ -105,7 +106,7 @@ function plot(host,ids,lookup,fx,en,asset) {
   // Sample the connecting segments to discourage labels across family lines.
   const paths=[];
   for(const brand of ['maritaca','openai','deepseek']){
-    const [p,q]=pts.filter(p=>p.brand===brand);if(!q)continue;
+    const [p,q]=pts.filter(p=>p.brand===brand && p.id!=='s5');if(!q)continue;
     line(p.x,p.y,q.x,q.y,{stroke:p.color,'stroke-width':1.3,opacity:.77,'data-pair':brand});
     const n=Math.ceil(Math.hypot(q.x-p.x,q.y-p.y)/5)||1;
     for(let i=0;i<=n;i++)paths.push({x:p.x+(q.x-p.x)*i/n,y:p.y+(q.y-p.y)*i/n});
@@ -192,22 +193,23 @@ function plot(host,ids,lookup,fx,en,asset) {
     if(key!=='avg')return [key];
     return groups[area];
   }
-  function values(area,key,en){
-    return pointsFor(selectedIds(area,key),(k,id)=>S51Data.rows[k][id],S51Data.fx,en);
+  function values(area,key,en,showS5=false){
+    return pointsFor(selectedIds(area,key),(k,id)=>S51Data.rows[k][id],S51Data.fx,en,showS5);
   }
-  function draw(host,area,key,en){
+  function draw(host,area,key,en,showS5){
     const keys=selectedIds(area,key);
-    plot(host,keys,(k,id)=>S51Data.rows[k][id],S51Data.fx,en,b=>b==='maritaca'?'assets/mark.svg':'assets/brands/'+b+'.svg');
+    plot(host,keys,(k,id)=>S51Data.rows[k][id],S51Data.fx,en,b=>b==='maritaca'?'assets/mark.svg':'assets/brands/'+b+'.svg',showS5);
   }
   if (typeof customElements !== 'undefined') {
     customElements.define('s51-curves',class extends HTMLElement {
       connectedCallback() {
         const en=this.lang==='en';
         this.innerHTML=markup(en);
+        const toggle=this.querySelector('.s5-switch input');
         const panels=Array.from(this.querySelectorAll('.curve-panel'));
         const renderOne=panel=>{
           const area=panel.dataset.area;
-          draw(panel.querySelector('.curve-plot'),area,choices[area],en);
+          draw(panel.querySelector('.curve-plot'),area,choices[area],en,toggle.checked);
         };
         for(const panel of panels) {
           const select=panel.querySelector('select');
@@ -216,6 +218,7 @@ function plot(host,ids,lookup,fx,en,asset) {
           select.onchange=()=>{choices[panel.dataset.area]=select.value;renderOne(panel)};
         }
         const redraw=()=>{if(this.isConnected)panels.forEach(renderOne)};
+        toggle.onchange=redraw;
         this.observer=new ResizeObserver(entries=>{
           for(const entry of entries){
             const width=Math.floor(entry.contentRect.width);
